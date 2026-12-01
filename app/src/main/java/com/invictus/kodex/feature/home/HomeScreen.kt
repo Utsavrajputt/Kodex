@@ -313,21 +313,19 @@ fun HomeScreen(
                                 FilledTonalButton(
                                     onClick = { showFileSheet = true },
                                     shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.width(56.dp),
                                 ) {
-                                    Icon(XIcons.InsertDriveFile, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.menu_open_file))
+                                    Icon(XIcons.InsertDriveFile, contentDescription = stringResource(R.string.menu_open_file))
                                 }
-                            }
-                            FilledTonalButton(
-                                onClick = { showNewSheet = true },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(XIcons.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.home_new_project))
+                                FilledTonalButton(
+                                    onClick = { showNewSheet = true },
+                                    shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.width(56.dp),
+                                ) {
+                                    Icon(XIcons.Add, contentDescription = stringResource(R.string.home_new_project))
+                                }
                             }
                         }
                     }
@@ -435,21 +433,19 @@ fun HomeScreen(
                                     FilledTonalButton(
                                         onClick = { showFileSheet = true },
                                         shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier.width(56.dp),
                                     ) {
-                                        Icon(XIcons.InsertDriveFile, contentDescription = null)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.menu_open_file))
+                                        Icon(XIcons.InsertDriveFile, contentDescription = stringResource(R.string.menu_open_file))
                                     }
-                                }
-                                FilledTonalButton(
-                                    onClick = { showNewSheet = true },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Icon(XIcons.Add, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.home_new_project))
+                                    FilledTonalButton(
+                                        onClick = { showNewSheet = true },
+                                        shape = RoundedCornerShape(14.dp),
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier.width(56.dp),
+                                    ) {
+                                        Icon(XIcons.Add, contentDescription = stringResource(R.string.home_new_project))
+                                    }
                                 }
                             }
                         }

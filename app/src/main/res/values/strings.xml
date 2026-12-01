@@ -1720,4 +1720,16 @@
     <string name="ssh_err_invalid_quick">Enter a valid target like user@host or ssh user@host -p 2222</string>
     <string name="ssh_browse_remote">Browse Remote Folders</string>
     <string name="ssh_open_this_folder">Open This Folder</string>
+    <string name="ai_settings_paste">Paste</string>
+    <string name="ai_settings_recommended_for_key">Recommended for your key</string>
+    <string name="ai_settings_recommended_in_use">In use</string>
+    <string name="ai_settings_use_recommended">Use recommended</string>
+    <string name="ai_settings_key_plan">Key plan</string>
+    <string name="ai_settings_plan_auto">Auto</string>
+    <string name="ai_settings_plan_free">Free</string>
+    <string name="ai_settings_plan_paid">Paid</string>
+    <string name="ai_settings_plan_detecting">Checking your key\u2026</string>
+    <string name="ai_settings_plan_detected_paid">Looks like a paid key (guess from a test call). Override above if wrong.</string>
+    <string name="ai_settings_plan_detected_free">Looks like a free key (guess from a test call). Override above if wrong.</string>
+    <string name="ai_settings_plan_detected_unknown">Plan unknown, so a fast model is suggested. Pick Paid above if your key is paid.</string>
 </resources>

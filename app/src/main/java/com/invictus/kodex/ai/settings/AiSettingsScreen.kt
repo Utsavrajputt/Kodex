@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +58,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -74,6 +76,10 @@ import com.invictus.kodex.ai.provider.AiErrorPresenter
 import com.invictus.kodex.ai.provider.AiException
 import com.invictus.kodex.ai.provider.AiMessage
 import com.invictus.kodex.ai.provider.AiModel
+import com.invictus.kodex.ai.provider.AiProvider
+import com.invictus.kodex.ai.provider.GeminiProvider
+import com.invictus.kodex.ai.provider.KeyTier
+import com.invictus.kodex.ai.provider.ModelAdvisor
 import com.invictus.kodex.ai.provider.AiRequest
 import com.invictus.kodex.ai.provider.ModelInfo
 import com.invictus.kodex.ai.provider.ModelCatalog
@@ -141,6 +147,14 @@ class AiSettingsViewModel(
     /** Bumped when a custom provider is added or removed, so the provider list recomposes. */
     val providersVersion: StateFlow<Int> = _providersVersion.asStateFlow()
 
+    /** Plan of the saved key as far as we can tell, and the model that suits it best. */
+    data class TierInfo(val override: String = "", val effective: KeyTier = KeyTier.UNKNOWN, val detecting: Boolean = false)
+
+    private val _tier = MutableStateFlow(TierInfo())
+    val tier: StateFlow<TierInfo> = _tier.asStateFlow()
+    private val _recommended = MutableStateFlow<ModelAdvisor.Pick?>(null)
+    val recommended: StateFlow<ModelAdvisor.Pick?> = _recommended.asStateFlow()
+
     private val _hasKey = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     val hasKey: StateFlow<Map<String, Boolean>> = _hasKey.asStateFlow()
 
@@ -176,9 +190,51 @@ class AiSettingsViewModel(
         modelsJob?.cancel()
         val provider = ProviderRegistry.byId(providerId)
         _models.value = ModelCatalog.models(provider)
-        val key = keyStore.get(provider.id) ?: return
         modelsJob = viewModelScope.launch {
-            _models.value = ModelCatalog.refresh(provider, key, force = true)
+            publishTier(provider, detecting = false)
+            val key = keyStore.get(provider.id) ?: return@launch
+            val list = ModelCatalog.refresh(provider, key, force = true)
+            _models.value = list
+            if (provider.id == "gemini") detectTierIfNeeded(provider, key, list)
+            publishTier(provider, detecting = false)
+            // A saved model the provider no longer lists is switched to the best current one.
+            val live = ModelCatalog.cached(provider.id)
+            val saved = _modelId.value
+            if (customModel.value.isBlank() && live.isNotEmpty() && saved.isNotBlank() && live.none { it.id == saved }) {
+                _recommended.value?.let { selectModel(it.model.id) }
+            }
+        }
+    }
+
+    private suspend fun publishTier(provider: AiProvider, detecting: Boolean) {
+        val tierNow = prefs.effectiveTier(provider.id)
+        _tier.value = TierInfo(prefs.tierOverride(provider.id).first(), tierNow, detecting)
+        _recommended.value = ModelAdvisor.recommend(provider.id, _models.value, tierNow)
+    }
+
+    /** One tiny request to the newest Pro model tells a free Gemini key from a paid one (see [GeminiProvider.probeTier]). */
+    private suspend fun detectTierIfNeeded(provider: AiProvider, key: String, models: List<AiModel>) {
+        if (prefs.tierOverride(provider.id).first().isNotEmpty()) return
+        if (prefs.tierDetected(provider.id).first().isNotEmpty()) return
+        val pro = models.filter { ModelAdvisor.isPro(it.id) && ModelAdvisor.isStable(it.id) }
+            .maxByOrNull { ModelAdvisor.version(it.id) } ?: return
+        val gemini = provider as? GeminiProvider ?: return
+        publishTier(provider, detecting = true)
+        val result = runCatching { gemini.probeTier(key, pro.id) }.getOrDefault(KeyTier.UNKNOWN)
+        when (result) {
+            KeyTier.PAID -> prefs.setTierDetected(provider.id, "paid")
+            KeyTier.FREE -> prefs.setTierDetected(provider.id, "free")
+            KeyTier.UNKNOWN -> Unit
+        }
+    }
+
+    /** "" = auto-detect, "free" or "paid" = the person's choice. */
+    fun setTierOverride(v: String) {
+        val provider = ProviderRegistry.byId(providerId.value)
+        viewModelScope.launch {
+            prefs.setTierOverride(provider.id, v)
+            if (v.isEmpty()) prefs.setTierDetected(provider.id, "")
+            if (v.isEmpty()) loadModels(provider.id) else publishTier(provider, detecting = false)
         }
     }
 
@@ -238,6 +294,7 @@ class AiSettingsViewModel(
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return
         keyStore.put(provider, trimmed)
+        viewModelScope.launch { prefs.setTierDetected(provider, "") }
         refresh()
         _messages.value = app.getString(R.string.ai_settings_key_saved_for, ProviderRegistry.byId(provider).displayName)
         if (provider == providerId.value) loadModels(provider)
@@ -245,6 +302,7 @@ class AiSettingsViewModel(
 
     fun clearKey(provider: String) {
         keyStore.remove(provider)
+        viewModelScope.launch { prefs.setTierDetected(provider, "") }
         refresh()
         if (provider == providerId.value) loadModels(provider)
     }
@@ -329,6 +387,9 @@ fun AiSettingsScreen(vm: AiSettingsViewModel, onBack: () -> Unit) {
     val hasKey by vm.hasKey.collectAsState()
     val keyHint by vm.keyHint.collectAsState()
     val test by vm.test.collectAsState()
+    val tierInfo by vm.tier.collectAsState()
+    val recommended by vm.recommended.collectAsState()
+    val clipboard = LocalClipboardManager.current
     val usage by vm.usage.collectAsState()
     val ledger by vm.ledger.collectAsState()
     val dailyLimits by vm.dailyLimits.collectAsState()
@@ -498,6 +559,41 @@ fun AiSettingsScreen(vm: AiSettingsViewModel, onBack: () -> Unit) {
                     XIcons.Tune,
                     stringResource(R.string.ai_settings_bigger_models_reason_better_but),
                 ) {
+                    recommended?.let { r ->
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(stringResource(R.string.ai_settings_recommended_for_key), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(r.model.label, style = MaterialTheme.typography.titleSmall)
+                                Text(r.model.id, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(r.reason, style = MaterialTheme.typography.bodySmall)
+                                if (r.model.id == activeId) {
+                                    Text(stringResource(R.string.ai_settings_recommended_in_use), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    FilledTonalButton(onClick = { vm.setCustomModel(""); vm.selectModel(r.model.id) }) { Text(stringResource(R.string.ai_settings_use_recommended)) }
+                                }
+                            }
+                        }
+                    }
+                    if (providerId == "gemini" && keySaved) {
+                        Text(stringResource(R.string.ai_settings_key_plan), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = tierInfo.override.isEmpty(), onClick = { vm.setTierOverride("") }, label = { Text(stringResource(R.string.ai_settings_plan_auto)) })
+                            FilterChip(selected = tierInfo.override == "free", onClick = { vm.setTierOverride("free") }, label = { Text(stringResource(R.string.ai_settings_plan_free)) })
+                            FilterChip(selected = tierInfo.override == "paid", onClick = { vm.setTierOverride("paid") }, label = { Text(stringResource(R.string.ai_settings_plan_paid)) })
+                        }
+                        if (tierInfo.override.isEmpty()) {
+                            Text(
+                                when {
+                                    tierInfo.detecting -> stringResource(R.string.ai_settings_plan_detecting)
+                                    tierInfo.effective == KeyTier.PAID -> stringResource(R.string.ai_settings_plan_detected_paid)
+                                    tierInfo.effective == KeyTier.FREE -> stringResource(R.string.ai_settings_plan_detected_free)
+                                    else -> stringResource(R.string.ai_settings_plan_detected_unknown)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     val visible = if (showAllModels) ModelCatalog.search(modelList, modelQuery)
                     else ModelCatalog.featured(modelList, selectedId, emptyList(), provider.defaultModels)
                     if (modelList.isEmpty()) {
@@ -581,7 +677,11 @@ fun AiSettingsScreen(vm: AiSettingsViewModel, onBack: () -> Unit) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { keyDraft = it } }) {
+                            Icon(XIcons.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.ai_settings_paste), modifier = Modifier.padding(start = 6.dp))
+                        }
                         Button(onClick = { vm.saveKey(providerId, keyDraft); keyDraft = "" }, enabled = keyDraft.isNotBlank()) {
                             Text(stringResource(R.string.ai_settings_save_key))
                         }

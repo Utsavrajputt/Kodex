@@ -281,4 +281,16 @@
     <string name="backup_error_export">एक्सपोर्ट विफल: %1$s</string>
     <string name="backup_error_import">इम्पोर्ट विफल: %1$s</string>
     <string name="gh_jobs_more">+%1$d और जॉब</string>
+    <string name="ai_settings_paste">पेस्ट करें</string>
+    <string name="ai_settings_recommended_for_key">आपकी key के लिए सुझाया गया</string>
+    <string name="ai_settings_recommended_in_use">इस्तेमाल में</string>
+    <string name="ai_settings_use_recommended">सुझाया गया चुनें</string>
+    <string name="ai_settings_key_plan">Key प्लान</string>
+    <string name="ai_settings_plan_auto">ऑटो</string>
+    <string name="ai_settings_plan_free">फ्री</string>
+    <string name="ai_settings_plan_paid">पेड</string>
+    <string name="ai_settings_plan_detecting">आपकी key जाँची जा रही है\u2026</string>
+    <string name="ai_settings_plan_detected_paid">पेड key लगती है (टेस्ट कॉल से अंदाज़ा)। गलत हो तो ऊपर बदलें।</string>
+    <string name="ai_settings_plan_detected_free">फ्री key लगती है (टेस्ट कॉल से अंदाज़ा)। गलत हो तो ऊपर बदलें।</string>
+    <string name="ai_settings_plan_detected_unknown">प्लान पता नहीं, इसलिए तेज़ मॉडल सुझाया गया है। key पेड है तो ऊपर Paid चुनें।</string>
 </resources>

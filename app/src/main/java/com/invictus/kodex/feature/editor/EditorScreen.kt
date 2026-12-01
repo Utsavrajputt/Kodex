@@ -562,6 +562,11 @@ fun EditorScreen(
                     }
                 },
                 pinned = {
+                    onOpenCodeSearch?.let { openSearch ->
+                        IconButton(onClick = openSearch) {
+                            Icon(XIcons.ManageSearch, contentDescription = stringResource(R.string.search_code_title))
+                        }
+                    }
                     IconButton(
                         onClick = {
                             showFind = !showFind

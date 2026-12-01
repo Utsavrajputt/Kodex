@@ -47,5 +47,8 @@ private fun iconFor(id: String) = when (id) {
     "move_line_up" -> XIcons.ArrowUpward
     "move_line_down" -> XIcons.ArrowDownward
     "toggle_comment" -> XIcons.Comment
+    "toggle_fold" -> XIcons.UnfoldLess
+    "fold_all" -> XIcons.CollapseAll
+    "unfold_all" -> XIcons.UnfoldMore
     else -> null
 }

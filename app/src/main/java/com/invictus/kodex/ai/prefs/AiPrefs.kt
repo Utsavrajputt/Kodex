@@ -9,6 +9,8 @@ import com.invictus.kodex.ai.provider.AiModel
 import com.invictus.kodex.ai.provider.ModelCatalog
 import com.invictus.kodex.core.backup.PrefsJson
 import com.invictus.kodex.ai.provider.GeminiProvider
+import com.invictus.kodex.ai.provider.KeyTier
+import com.invictus.kodex.ai.provider.ModelAdvisor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -32,6 +34,8 @@ class AiPrefs(private val context: Context) {
         val NOTIFY_DONE = booleanPreferencesKey("ai.notify_done")
         fun model(p: String) = stringPreferencesKey("ai.model.$p")
         fun recent(p: String) = stringPreferencesKey("ai.recent.$p")
+        fun tierOverride(p: String) = stringPreferencesKey("ai.tier_override.$p")
+        fun tierDetected(p: String) = stringPreferencesKey("ai.tier_detected.$p")
     }
 
     /** Settings backup: every stored entry whose key passes [accept], as typed JSON. */
@@ -108,6 +112,20 @@ class AiPrefs(private val context: Context) {
             val replacement = migrated(saved)
             if (replacement != saved) p[key] = replacement
         }
+    }
+
+    /** "" = auto, else "free" / "paid": the person's own word on what the key is. */
+    fun tierOverride(provider: String): Flow<String> = context.aiPrefsStore.data.map { it[K.tierOverride(provider)] ?: "" }
+    suspend fun setTierOverride(provider: String, v: String) { context.aiPrefsStore.edit { it[K.tierOverride(provider)] = v } }
+
+    /** "free" / "paid" from the last probe, "" when never probed or reset (new key). */
+    fun tierDetected(provider: String): Flow<String> = context.aiPrefsStore.data.map { it[K.tierDetected(provider)] ?: "" }
+    suspend fun setTierDetected(provider: String, v: String) { context.aiPrefsStore.edit { it[K.tierDetected(provider)] = v } }
+
+    /** Override, else the probe result, else the provider's default. */
+    suspend fun effectiveTier(provider: String): KeyTier {
+        fun parse(v: String) = when (v) { "free" -> KeyTier.FREE; "paid" -> KeyTier.PAID; else -> null }
+        return parse(tierOverride(provider).first()) ?: parse(tierDetected(provider).first()) ?: ModelAdvisor.defaultTier(provider)
     }
 
     suspend fun currentModel(provider: String, defaults: List<AiModel>): String {

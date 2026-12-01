@@ -74,7 +74,14 @@ import kotlinx.coroutines.withContext
  * One project's AI agent chat. Shared by the full-screen workspace agent and the editor panel: streaming,
  * live tool steps, saved chats, staged multi-file changes with review/apply/undo.
  */
-class AgentChatViewModel(private val app: Application, val projectPath: String) : ViewModel() {
+class AgentChatViewModel(
+    private val app: Application,
+    val projectPath: String,
+    /** A file opened from outside any project: the AI works on this one file only (projectPath is its folder). */
+    val singleFile: String? = null,
+) : ViewModel() {
+    /** Chats, memory and session state are keyed per file in single-file mode so they never mix with a project's. */
+    private val key: String = if (singleFile != null) "$projectPath#file:${File(singleFile).name}" else projectPath
 
     enum class StepStatus { RUNNING, DONE, FAILED }
     /** A tool step, or (with [thought]) a chunk of the model's reasoning summary shown in the same timeline. */
@@ -119,10 +126,10 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
     private val prefs = AiPrefs(app)
     private val runtime = AiRuntime(app)
     private val keyStore = AiKeyStore(app)
-    private val store = ChatStore(app, projectPath)
+    private val store = ChatStore(app, key)
     private val root = File(projectPath)
     /** Memory + instructions live in the app's private storage, not in the project folder. */
-    private val memDir = ProjectMemory.dirFor(app, projectPath)
+    private val memDir = ProjectMemory.dirFor(app, key)
     /** Universal memory (about the user, shared by every project), also in the app's private storage. */
     private val globalMemDir = ProjectMemory.globalDir(app)
     private var io: WorkspaceIo = DiskIo
@@ -137,7 +144,7 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
     private var chatId = UUID.randomUUID().toString()
         set(value) {
             field = value
-            SessionChats.current[projectPath] = value
+            SessionChats.current[key] = value
         }
     /** Set when the user renamed the open chat; keeps the name instead of re-deriving it from the first message. */
     private var titleOverride: String? = null
@@ -277,7 +284,7 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
         viewModelScope.launch {
             // A fresh process starts with a blank chat (older ones are in History). Within one process the
             // chat of this project survives leaving and re-entering the screen.
-            val chat = withContext(Dispatchers.IO) { SessionChats.current[projectPath]?.let { store.load(it) } }
+            val chat = withContext(Dispatchers.IO) { SessionChats.current[key]?.let { store.load(it) } }
             if (chat != null && _messages.value.isEmpty()) restore(chat) else chatId = chatId // remember the open chat
             refreshChats()
             refreshIndex()
@@ -410,12 +417,13 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
             var cancelled = false
             var failed = false
             try {
-                val files = ProjectFiles(root, globs.value, io)
+                val files = ProjectFiles(root, globs.value, io, singleFile?.let { File(it) })
                 history += AgentMessage.User(buildUserText(files, attachedAll, ctx, text), images)
                 val (provider, model, key) = runtime.resolve()
                 val budget = (com.invictus.kodex.ai.provider.ModelCatalog.find(provider.id, model)?.maxContextChars ?: 100_000)
                     .let { (it * 0.6).toInt().coerceAtMost(300_000) }
                 val topLevel = withContext(Dispatchers.IO) {
+                    if (singleFile != null) return@withContext listOf(File(singleFile).name)
                     root.listFiles().orEmpty()
                         .filter { it.name !in ProjectFiles.SKIP_DIRS && !files.isBlocked(it.name) }
                         .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
@@ -436,7 +444,7 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
                     onImage = { g -> updateLast { it.copy(generated = it.generated + g) } },
                     svgAllowed = { _messages.value.any { it.role == "user" && SVG_ASK.containsMatchIn(it.text) } },
                 )
-                val gitTools = if (File(root, ".git").exists()) {
+                val gitTools = if (singleFile == null && File(root, ".git").exists()) {
                     AgentGit(root, (app as com.invictus.kodex.KodexApp).container.gitGlobalIdentityFile, files, ::askGit)
                 } else null
                 val auto = prefs.autoApply.first()
@@ -775,7 +783,7 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
     // ---- file index ----
 
     fun refreshIndex() {
-        viewModelScope.launch { _fileIndex.value = ProjectFiles(root, globs.value, io).index() }
+        viewModelScope.launch { _fileIndex.value = ProjectFiles(root, globs.value, io, singleFile?.let { File(it) }).index() }
     }
 
     // ---- staged changes: review / apply / undo ----
@@ -905,7 +913,9 @@ class AgentChatViewModel(private val app: Application, val projectPath: String) 
          * One chat engine per project for the whole process. It is deliberately not tied to a screen's
          * ViewModelStore, so leaving the AI screen (or the editor panel) does not cancel an answer in progress.
          */
-        fun obtain(app: Application, projectPath: String): AgentChatViewModel =
-            sessions.getOrPut(projectPath) { AgentChatViewModel(app, projectPath) }
+        fun obtain(app: Application, projectPath: String, singleFile: String? = null): AgentChatViewModel {
+            val k = if (singleFile != null) "$projectPath#file:${File(singleFile).name}" else projectPath
+            return sessions.getOrPut(k) { AgentChatViewModel(app, projectPath, singleFile) }
+        }
     }
 }

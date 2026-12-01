@@ -9,7 +9,13 @@ import kotlinx.coroutines.withContext
  * Sandboxed view of one project: every path is resolved against the project root (no escaping via
  * `..` or symlinks) and filtered through the user's never-send globs. All AI file access goes through here.
  */
-class ProjectFiles(val root: File, private val globsCsv: String, private val io: WorkspaceIo) {
+class ProjectFiles(
+    val root: File,
+    private val globsCsv: String,
+    private val io: WorkspaceIo,
+    /** Single-file mode (a file opened from outside any project): the only file the AI may see or touch. */
+    val only: File? = null,
+) {
 
     sealed interface Read {
         data class Ok(val text: String) : Read
@@ -24,6 +30,11 @@ class ProjectFiles(val root: File, private val globsCsv: String, private val io:
         val clean = rel.trim().replace('\\', '/').removePrefix("./").trimStart('/')
         val canon = runCatching { File(rootCanon, clean).canonicalFile }.getOrNull() ?: return null
         if (canon != rootCanon && !canon.path.startsWith(rootCanon.path + File.separator)) return null
+        val single = only
+        if (single != null) {
+            val onlyCanon = runCatching { single.canonicalFile }.getOrDefault(single)
+            if (canon != onlyCanon) return null
+        }
         // Rebuild from the caller's (non-canonical) root so paths match the editor's buffer keys.
         return File(root, canon.relativeTo(rootCanon).path)
     }
@@ -49,6 +60,13 @@ class ProjectFiles(val root: File, private val globsCsv: String, private val io:
     /** Relative paths of every readable text file (skips build output, VCS data, blocked and binary files). */
     suspend fun index(): List<String> {
         cachedIndex?.let { return it }
+        val onlyFile = only
+        if (onlyFile != null) {
+            val rel = relOf(onlyFile)
+            val single = if (onlyFile.isFile && !isBlocked(rel)) listOf(rel) else emptyList()
+            cachedIndex = single
+            return single
+        }
         val list = withContext(Dispatchers.IO) {
             val out = ArrayList<String>()
             root.walkTopDown()

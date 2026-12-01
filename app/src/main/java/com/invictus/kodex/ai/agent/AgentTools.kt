@@ -354,6 +354,7 @@ class AgentTools(
     // ---- reads ----
 
     private fun listFiles(a: JSONObject): Outcome {
+        files.only?.let { return Outcome(files.relOf(it)) }
         val dir = files.resolve(a.optString("path")) ?: return err("Path is outside the project")
         if (!dir.isDirectory) return err("Not a directory: ${a.optString("path")}")
         val base = files.relOf(dir).let { if (it == ".") "" else it }

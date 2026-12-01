@@ -445,7 +445,13 @@ class GitSession(
             fun disk(): List<String> = diskFiles ?: walkDiskFiles(workTree).also { diskFiles = it }
 
             val items = LinkedHashMap<String, GitRemoveItem>()
-            for (req in requests) for (rawPattern in req.patterns) for (raw in expandBraces(rawPattern)) {
+            for (req in requests) for (rawPattern in req.patterns) {
+              val alternatives = expandBraces(rawPattern)
+              // `dir-{a,b,c}/x` is a family: an alternative with nothing to delete is skipped as long as the
+              // family matched something (one missing density must not block the rest).
+              val isFamily = alternatives.size > 1
+              var familyMatched = false
+              for (raw in alternatives) {
                 val p = safeRemovePattern(raw)
                 val matches: Collection<String> = if (p.any { it == '*' || it == '?' || it == '[' }) {
                     val re = globToRegex(p)
@@ -461,9 +467,10 @@ class GitSession(
                     if (req.cached) under else (under.asSequence() + diskUnder(file, p).asSequence()).distinct().toList()
                 }
                 if (matches.isEmpty()) {
-                    if (req.ignoreMissing) continue
+                    if (req.ignoreMissing || isFamily) continue
                     throw IllegalArgumentException("pathspec '$raw' did not match any files")
                 }
+                familyMatched = true
                 for (m in matches) {
                     val isTracked = m in trackedSet
                     if (req.viaGit && !req.force && !req.cached && isTracked && m in dirty) {
@@ -479,6 +486,10 @@ class GitSession(
                         GitRemoveItem(m, a.deleteDisk || b.deleteDisk, a.unstage || b.unstage)
                     }
                 }
+              }
+              if (isFamily && !familyMatched && !req.ignoreMissing) {
+                  throw IllegalArgumentException("pathspec '$rawPattern' did not match any files")
+              }
             }
             GitRemovePlan(items.values.toList())
         }

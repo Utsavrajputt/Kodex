@@ -121,6 +121,25 @@ class GeminiProvider : AiProvider {
         return AiHttp.sse(req, handle, { emptyList() }, AgentEvent.Done) { AgentEvent.Error(it) }
     }
 
+    /**
+     * Best-effort guess of the key's plan from one tiny request to a Pro model: Google answers a free-tier
+     * key there with a quota error that names the free tier, while a paid key just gets an answer.
+     * Anything unclear is [KeyTier.UNKNOWN] (treated like free when picking a model).
+     */
+    suspend fun probeTier(key: String, proModel: String): KeyTier {
+        val req = AiRequest(
+            messages = listOf(AiMessage("user", "Reply with exactly: OK")),
+            maxOutputTokens = 16, temperature = 0.0, model = proModel,
+        )
+        val http = AiHttp.complete(request(key, proModel, req, streaming = false)) as? AiHttp.CompleteResult.Http ?: return KeyTier.UNKNOWN
+        val body = http.body.lowercase()
+        return when {
+            http.code in 200..299 -> KeyTier.PAID
+            http.code == 429 && ("freetier" in body || "free_tier" in body || "free tier" in body) -> KeyTier.FREE
+            else -> KeyTier.UNKNOWN
+        }
+    }
+
     override suspend fun listModels(key: String): List<AiModel>? {
         val all = mutableListOf<AiModel>()
         var pageToken: String? = null

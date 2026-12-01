@@ -3,6 +3,10 @@ package com.invictus.kodex.ai
 import android.app.Application
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import com.invictus.kodex.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.invictus.kodex.ai.settings.AiSettingsScreen
 import com.invictus.kodex.ai.settings.AiSettingsViewModel
@@ -49,11 +53,20 @@ class RealAiGate(private val app: Application) : AiGateImpl {
     @Composable
     override fun AiEditorPanel(viewModel: EditorViewModel, handle: EditorHandle, onClose: () -> Unit) {
         val root = viewModel.projectRoot?.path
-        if (root == null) {
-            Text("Open a project to use the AI assistant.")
-        } else {
+        if (root != null) {
             val vm = AgentChatViewModel.obtain(app, root)
             EditorAiPanel(vm = vm, editor = viewModel, handle = handle, onClose = onClose)
+        } else {
+            // A file opened from outside any project: AI sees and edits only that one file.
+            val ui by viewModel.uiState.collectAsState()
+            val active = ui.activePath
+            val parent = active?.let { java.io.File(it).parentFile?.path }
+            if (active == null || parent == null) {
+                Text(stringResource(R.string.ai_flavor_open_a_project_to_use))
+            } else {
+                val vm = AgentChatViewModel.obtain(app, parent, singleFile = active)
+                EditorAiPanel(vm = vm, editor = viewModel, handle = handle, onClose = onClose)
+            }
         }
     }
 

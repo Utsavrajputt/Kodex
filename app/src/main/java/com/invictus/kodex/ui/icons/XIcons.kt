@@ -510,6 +510,24 @@ object XIcons {
         )
     }
 
+    /** Expand-all (Material "unfold_more": chevrons opening apart). */
+    val UnfoldMore: ImageVector by lazy {
+        icon(
+            "UnfoldMore",
+            "M12,5.83L15.17,9l1.41,-1.41L12,3 7.41,7.59 8.83,9 12,5.83z" +
+                "M12,18.17L8.83,15l-1.41,1.41L12,21l4.59,-4.59L15.17,15 12,18.17z",
+        )
+    }
+
+    /** Project-wide code search (Material "manage_search"). */
+    val ManageSearch: ImageVector by lazy {
+        icon(
+            "ManageSearch",
+            "M7,9H2V7h5V9zM7,12H2v2h5V12zM20.59,19l-3.83,-3.83C15.96,15.69 15.02,16 14,16c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5c0,1.02 -0.31,1.96 -0.83,2.75L22,17.59 20.59,19z" +
+                "M17,11c0,-1.65 -1.35,-3 -3,-3s-3,1.35 -3,3 1.35,3 3,3 3,-1.35 3,-3zM2,19h10v-2H2V19z",
+        )
+    }
+
     /** Collapse-all entry point (Material Symbols "unfold_less" — chevrons closing together). */
     val UnfoldLess: ImageVector by lazy {
         icon(

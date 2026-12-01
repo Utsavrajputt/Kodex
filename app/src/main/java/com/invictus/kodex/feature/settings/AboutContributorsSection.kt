@@ -52,8 +52,7 @@ private sealed interface ContributorsUiState {
 }
 
 /**
- * About screen's "Developers" section: the repo's GitHub contributors (avatar and login, no commit
- * counts), top [MAX_VISIBLE_CONTRIBUTORS] with a "View all" link to GitHub's contributors graph.
+ * About screen's "Developers" section: the repo's GitHub contributors (avatar, login and commit count), top [MAX_VISIBLE_CONTRIBUTORS] with a "View all" link to GitHub's contributors graph.
  * The list is cached on disk for 72h by [GitHubContributorsRepository].
  */
 @Composable
@@ -161,6 +160,15 @@ private fun ContributorRow(contributor: GitHubContributor, onClick: () -> Unit) 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (contributor.contributions > 0) {
+                Text(
+                    text = LocalContext.current.resources.getQuantityString(
+                        R.plurals.about_contributor_commits, contributor.contributions, contributor.contributions,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Icon(
             imageVector = XIcons.OpenInNew,
