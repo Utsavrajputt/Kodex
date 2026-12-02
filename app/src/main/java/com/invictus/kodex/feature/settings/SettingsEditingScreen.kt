@@ -139,7 +139,7 @@ fun SettingsEditingScreen(
                     onCheckedChange = { viewModel.setHighlightCurrentLine(it) },
                 )
                 SettingsDivider()
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.settingsSearchTarget(stringResource(R.string.settings_line_spacing)).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(R.string.settings_line_spacing),
@@ -191,7 +191,7 @@ fun SettingsEditingScreen(
                 SettingsDivider()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.settingsSearchTarget(stringResource(R.string.settings_tab_size)).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.settings_tab_size),

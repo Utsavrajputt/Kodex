@@ -73,6 +73,7 @@ import com.invictus.kodex.ai.agent.AiUsage
 import com.invictus.kodex.ai.keys.AiKeyStore
 import com.invictus.kodex.ai.prefs.AiPrefs
 import com.invictus.kodex.ai.provider.AiErrorPresenter
+import com.invictus.kodex.feature.settings.settingsSearchTarget
 import com.invictus.kodex.ai.provider.AiException
 import com.invictus.kodex.ai.provider.AiMessage
 import com.invictus.kodex.ai.provider.AiModel
@@ -921,7 +922,11 @@ private fun SectionCard(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        modifier = Modifier.settingsSearchTarget(title),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 Modifier.fillMaxWidth().then(if (onHeaderClick != null) Modifier.clickable { onHeaderClick() } else Modifier),

@@ -1732,4 +1732,14 @@
     <string name="ai_settings_plan_detected_paid">Looks like a paid key (guess from a test call). Override above if wrong.</string>
     <string name="ai_settings_plan_detected_free">Looks like a free key (guess from a test call). Override above if wrong.</string>
     <string name="ai_settings_plan_detected_unknown">Plan unknown, so a fast model is suggested. Pick Paid above if your key is paid.</string>
+    <string name="settings_find_at_bottom">Search bar at bottom</string>
+    <string name="settings_find_at_bottom_desc">Show the find and replace bar above the symbol bar instead of under the top bar.</string>
+    <string name="ssearch_action">Search settings</string>
+    <string name="ssearch_cat_ai">AI Assistant</string>
+    <string name="ssearch_history">Recent searches</string>
+    <string name="ssearch_suggestions">Try searching</string>
+    <plurals name="ssearch_count">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
 </resources>

@@ -182,6 +182,7 @@ fun EditorScreen(
         }
     }
     var showFind by remember { mutableStateOf(false) }
+    val findAtBottom by viewModel.findPanelAtBottom.collectAsStateWithLifecycle()
     var showQuickActions by remember { mutableStateOf(false) }
     // M17: AI panel in a bottom split; gate is null in the normal flavor.
     var showAi by remember { mutableStateOf(false) }
@@ -562,11 +563,6 @@ fun EditorScreen(
                     }
                 },
                 pinned = {
-                    onOpenCodeSearch?.let { openSearch ->
-                        IconButton(onClick = openSearch) {
-                            Icon(XIcons.ManageSearch, contentDescription = stringResource(R.string.search_code_title))
-                        }
-                    }
                     IconButton(
                         onClick = {
                             showFind = !showFind
@@ -677,6 +673,33 @@ fun EditorScreen(
                     },
                 )
             }
+            val findPanel: @Composable (Boolean) -> Unit = { atTop ->
+                    FindReplacePanel(
+                        state = findState,
+                        onQueryChange = { findState.query = it },
+                        onFindNext = { try { handle.editor?.searcher?.gotoNext() } catch (_: Exception) {} },
+                        onFindPrevious = { try { handle.editor?.searcher?.gotoPrevious() } catch (_: Exception) {} },
+                        onReplace = {
+                            try {
+                                handle.editor?.searcher?.replaceCurrentMatch(findState.replacement)
+                            } catch (_: Exception) {
+                            }
+                        },
+                        onReplaceAll = {
+                            try {
+                                handle.editor?.searcher?.replaceAll(findState.replacement)
+                            } catch (_: Exception) {
+                            }
+                        },
+                        atTop = atTop,
+                        onClose = {
+                            showFind = false
+                            handle.editor?.searcher?.stopSearch()
+                            findState.reset()
+                        },
+                    )
+            }
+            if (showFind && !findAtBottom) findPanel(true)
             val editorPaneContent: @Composable (Modifier) -> Unit = { m ->
                 Column(modifier = m) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -805,31 +828,7 @@ fun EditorScreen(
                             }
                         }
                     }
-                    if (showFind) {
-                        FindReplacePanel(
-                            state = findState,
-                            onQueryChange = { findState.query = it },
-                            onFindNext = { try { handle.editor?.searcher?.gotoNext() } catch (_: Exception) {} },
-                            onFindPrevious = { try { handle.editor?.searcher?.gotoPrevious() } catch (_: Exception) {} },
-                            onReplace = {
-                                try {
-                                    handle.editor?.searcher?.replaceCurrentMatch(findState.replacement)
-                                } catch (_: Exception) {
-                                }
-                            },
-                            onReplaceAll = {
-                                try {
-                                    handle.editor?.searcher?.replaceAll(findState.replacement)
-                                } catch (_: Exception) {
-                                }
-                            },
-                            onClose = {
-                                showFind = false
-                                handle.editor?.searcher?.stopSearch()
-                                findState.reset()
-                            },
-                        )
-                    }
+                    if (showFind && findAtBottom) findPanel(false)
                     if (activePath != null && symbolBarVisible) {
                         SymbolBar(
                             handle = handle,

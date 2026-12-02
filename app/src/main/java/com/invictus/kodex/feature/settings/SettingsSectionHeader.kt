@@ -26,6 +26,7 @@ fun SettingsSectionHeader(
 ) {
     Column(
         modifier = modifier
+            .settingsSearchTarget(title)
             .fillMaxWidth()
             .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
     ) {

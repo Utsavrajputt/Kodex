@@ -243,6 +243,7 @@ fun KodexNavHost(
                 onOpenAi = com.invictus.kodex.ai.AiFlavor.gate?.let { g -> { navController.navigate(g.settingsRoute) } },
                 aiEnabled = com.invictus.kodex.ai.AiSwitch.enabled,
                 onOpenAbout = { navController.navigate(Routes.SETTINGS_ABOUT) },
+                onOpenTerminal = { navController.navigate(Routes.SETTINGS_TERMINAL) { launchSingleTop = true } },
                 onOpenTermuxSetup = { navController.navigate(Routes.TERMUX_SETUP) { launchSingleTop = true } },
             )
         }

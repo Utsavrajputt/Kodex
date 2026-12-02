@@ -103,6 +103,7 @@ fun FindReplacePanel(
     onReplaceAll: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    atTop: Boolean = false,
 ) {
     val matchCount = state.matchCount
     val hasMatches = (matchCount ?: 0) > 0
@@ -117,12 +118,12 @@ fun FindReplacePanel(
                 ),
             ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = if (atTop) RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp) else RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         tonalElevation = 4.dp,
         shadowElevation = 4.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (!atTop) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

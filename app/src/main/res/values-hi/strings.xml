@@ -293,4 +293,14 @@
     <string name="ai_settings_plan_detected_paid">पेड key लगती है (टेस्ट कॉल से अंदाज़ा)। गलत हो तो ऊपर बदलें।</string>
     <string name="ai_settings_plan_detected_free">फ्री key लगती है (टेस्ट कॉल से अंदाज़ा)। गलत हो तो ऊपर बदलें।</string>
     <string name="ai_settings_plan_detected_unknown">प्लान पता नहीं, इसलिए तेज़ मॉडल सुझाया गया है। key पेड है तो ऊपर Paid चुनें।</string>
+    <string name="settings_find_at_bottom">सर्च बार नीचे</string>
+    <string name="settings_find_at_bottom_desc">फाइंड और रिप्लेस बार को ऊपर की जगह सिंबल बार के ऊपर नीचे दिखाएँ।</string>
+    <string name="ssearch_action">सेटिंग्स खोजें</string>
+    <string name="ssearch_cat_ai">AI असिस्टेंट</string>
+    <string name="ssearch_history">हाल की खोजें</string>
+    <string name="ssearch_suggestions">ये खोज कर देखें</string>
+    <plurals name="ssearch_count">
+        <item quantity="one">%d परिणाम</item>
+        <item quantity="other">%d परिणाम</item>
+    </plurals>
 </resources>

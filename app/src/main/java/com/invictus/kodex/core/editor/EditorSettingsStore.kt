@@ -47,6 +47,7 @@ class EditorSettingsStore(private val context: Context) {
         val SEARCH_MAX_FILE_MB = intPreferencesKey("search_max_file_mb")
         val RECENT_FILES = stringPreferencesKey("recent_files")
         val FILE_TREE_SHOW_HIDDEN = booleanPreferencesKey("file_tree_show_hidden")
+        val FIND_PANEL_AT_BOTTOM = booleanPreferencesKey("find_panel_at_bottom")
         val FILE_TREE_HSCROLL = booleanPreferencesKey("file_tree_hscroll_long_names")
         val BROWSE_SHORTCUTS = stringPreferencesKey("browse_shortcuts")
         val KEYBINDINGS = stringPreferencesKey("editor_keybindings")
@@ -130,6 +131,14 @@ class EditorSettingsStore(private val context: Context) {
      */
     val fileTreeHScrollLongNames: Flow<Boolean> = context.editorSettingsDataStore.data
         .map { it[Keys.FILE_TREE_HSCROLL] ?: true }
+
+    /** Settings "Search bar at bottom": the find/replace bar sits above the symbol bar instead of under the top bar. Off by default. */
+    val findPanelAtBottom: Flow<Boolean> = context.editorSettingsDataStore.data
+        .map { it[Keys.FIND_PANEL_AT_BOTTOM] ?: false }
+
+    suspend fun setFindPanelAtBottom(enabled: Boolean) {
+        context.editorSettingsDataStore.edit { it[Keys.FIND_PANEL_AT_BOTTOM] = enabled }
+    }
 
     suspend fun setFileTreeHScrollLongNames(enabled: Boolean) {
         context.editorSettingsDataStore.edit { it[Keys.FILE_TREE_HSCROLL] = enabled }

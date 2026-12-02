@@ -196,6 +196,7 @@ fun ClickableSettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsSearchTarget(title)
             .fillMaxWidth()
             .expressiveClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -240,6 +241,7 @@ fun SwitchSettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsSearchTarget(title)
             .fillMaxWidth()
             .expressiveClickable { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -271,6 +273,7 @@ fun RadioSettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsSearchTarget(title)
             .fillMaxWidth()
             .expressiveClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),

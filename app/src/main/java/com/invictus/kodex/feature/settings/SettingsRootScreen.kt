@@ -62,6 +62,8 @@ fun SettingsRootScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenAbout: () -> Unit,
+    /** Opens the in-app terminal settings (search result shortcut). */
+    onOpenTerminal: () -> Unit = {},
     /** M17: null in the normal flavor hides the row. */
     onOpenAi: (() -> Unit)? = null,
     /** Whether AI is switched on (the switch lives on the AI screen, so the row stays visible when off). */
@@ -74,21 +76,71 @@ fun SettingsRootScreen(
     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.Appearance) }
     var activeSubScreen by rememberSaveable { mutableStateOf(SettingsSubScreen.None) }
     val effectiveEditorVm: EditorViewModel = viewModel ?: viewModel(factory = EditorViewModel.Factory)
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    fun closeSearch() { searching = false; searchQuery = "" }
+    androidx.activity.compose.BackHandler(enabled = searching) { closeSearch() }
+
+    // A tapped result stores its title (the target row pulses once its screen shows) and opens that screen.
+    val openSearchResult: (SettingsDest, String) -> Unit = { dest, title ->
+        SettingsSearchNavigation.open(title)
+        closeSearch()
+        if (isTablet) {
+            activeSubScreen = if (dest == SettingsDest.Terminal) SettingsSubScreen.Terminal else SettingsSubScreen.None
+            selectedCategory = when (dest) {
+                SettingsDest.Appearance -> SettingsCategory.Appearance
+                SettingsDest.Editing -> SettingsCategory.Editing
+                SettingsDest.Behavior -> SettingsCategory.Behavior
+                SettingsDest.Keybindings -> SettingsCategory.Keybindings
+                SettingsDest.GitHub -> SettingsCategory.GitHub
+                SettingsDest.Ai -> SettingsCategory.Ai
+                SettingsDest.Diagnostics, SettingsDest.Terminal -> SettingsCategory.Diagnostics
+                SettingsDest.About -> SettingsCategory.About
+            }
+        } else {
+            when (dest) {
+                SettingsDest.Appearance -> onOpenAppearance()
+                SettingsDest.Editing -> onOpenEditing()
+                SettingsDest.Behavior -> onOpenBehavior()
+                SettingsDest.Keybindings -> onOpenKeybindings()
+                SettingsDest.GitHub -> onOpenGitHub()
+                SettingsDest.Ai -> onOpenAi?.invoke()
+                SettingsDest.Diagnostics -> onOpenDiagnostics()
+                SettingsDest.Terminal -> onOpenTerminal()
+                SettingsDest.About -> onOpenAbout()
+            }
+        }
+    }
 
     val categoryList: @Composable (Boolean) -> Unit = { inTabletMode ->
         Scaffold(
             topBar = {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = { if (searching) closeSearch() else onBack() }) {
                             Icon(XIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
-                    title = { Text(stringResource(R.string.settings_title)) },
+                    title = {
+                        if (searching) {
+                            SettingsSearchField(query = searchQuery, onQueryChange = { searchQuery = it })
+                        } else {
+                            Text(stringResource(R.string.settings_title))
+                        }
+                    },
+                    actions = { SettingsSearchAction(searching = searching, onStart = { searching = true }) },
                 )
             },
         ) { innerPadding ->
-            Column(
+            if (searching) {
+                SettingsSearchPage(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onOpen = openSearchResult,
+                    modifier = Modifier.padding(innerPadding),
+                    aiAvailable = onOpenAi != null,
+                )
+            } else Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)

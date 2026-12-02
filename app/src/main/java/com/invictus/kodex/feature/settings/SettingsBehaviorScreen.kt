@@ -52,6 +52,7 @@ fun SettingsBehaviorScreen(
     val restoreTabsOnOpen by viewModel.restoreTabsOnOpen.collectAsStateWithLifecycle()
     val searchDefaultStringsOnly by viewModel.searchDefaultStringsOnly.collectAsStateWithLifecycle()
     val fileTreeHScroll by viewModel.fileTreeHScrollLongNames.collectAsStateWithLifecycle()
+    val findAtBottom by viewModel.findPanelAtBottom.collectAsStateWithLifecycle()
     val searchExtraExcludes by viewModel.searchExtraExcludes.collectAsStateWithLifecycle()
     val searchMaxFileMb by viewModel.searchMaxFileMb.collectAsStateWithLifecycle()
     val appContext = LocalContext.current.applicationContext
@@ -112,13 +113,20 @@ fun SettingsBehaviorScreen(
             SettingsSectionHeader(stringResource(R.string.settings_group_search))
             SettingsSectionCard {
                 SwitchSettingRow(
+                    title = stringResource(R.string.settings_find_at_bottom),
+                    subtitle = stringResource(R.string.settings_find_at_bottom_desc),
+                    checked = findAtBottom,
+                    onCheckedChange = viewModel::setFindPanelAtBottom,
+                )
+                SettingsDivider()
+                SwitchSettingRow(
                     title = stringResource(R.string.settings_search_default_strings),
                     subtitle = stringResource(R.string.settings_search_default_strings_desc),
                     checked = searchDefaultStringsOnly,
                     onCheckedChange = viewModel::setSearchDefaultStringsOnly,
                 )
                 SettingsDivider()
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Column(Modifier.settingsSearchTarget(stringResource(R.string.settings_search_excludes)).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
                         stringResource(R.string.settings_search_excludes),
                         style = MaterialTheme.typography.titleSmall,

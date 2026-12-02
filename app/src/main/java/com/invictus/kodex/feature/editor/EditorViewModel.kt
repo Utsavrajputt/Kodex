@@ -245,6 +245,14 @@ class EditorViewModel(
     val searchDefaultStringsOnly: StateFlow<Boolean> = settingsStore.searchDefaultStringsOnly
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Settings "Search bar at bottom" toggle (off = find bar under the top bar). */
+    val findPanelAtBottom: StateFlow<Boolean> = settingsStore.findPanelAtBottom
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setFindPanelAtBottom(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setFindPanelAtBottom(enabled) }
+    }
+
     /** Settings "Scroll long file names" toggle for the file tree. */
     val fileTreeHScrollLongNames: StateFlow<Boolean> = settingsStore.fileTreeHScrollLongNames
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)

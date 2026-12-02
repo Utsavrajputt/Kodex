@@ -553,6 +553,10 @@ private fun LazyListScope.changeSection(
     onEvent: (GitEvent) -> Unit,
 ) {
     if (changes.isEmpty()) return
+    // Rows are listed by file name (A to Z), then by path, so the list is predictable instead of grouped by status.
+    val changes = changes.sortedWith(
+        compareBy({ it.repoRelativePath.substringAfterLast('/').lowercase() }, { it.repoRelativePath }),
+    )
     val duplicateNames = state.duplicateChangeNames()
     item(key = "$keyPrefix:header") {
         Row(
