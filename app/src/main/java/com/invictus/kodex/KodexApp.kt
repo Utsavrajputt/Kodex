@@ -17,6 +17,10 @@ class KodexApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.invictus.kodex.core.locale.AppLanguage.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         com.invictus.kodex.ai.provider.ProviderRegistry.init(this)

@@ -101,6 +101,7 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     // Appearance
     E(R.string.settings_app_theme, C_APPEARANCE, SettingsDest.Appearance),
     E(R.string.settings_editor_theme, C_APPEARANCE, SettingsDest.Appearance),
+    E(R.string.settings_language, C_APPEARANCE, SettingsDest.Appearance),
     // Editing
     E(R.string.settings_autocomplete, C_EDITING, SettingsDest.Editing, R.string.settings_autocomplete_desc),
     E(R.string.settings_pair_cursor, C_EDITING, SettingsDest.Editing, R.string.settings_pair_cursor_desc),

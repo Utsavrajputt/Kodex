@@ -45,6 +45,10 @@ class MainActivity : ComponentActivity() {
     private var openGitHub by mutableStateOf<String?>(null)
     private var openGitHubRun by mutableStateOf(0L)
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.invictus.kodex.core.locale.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

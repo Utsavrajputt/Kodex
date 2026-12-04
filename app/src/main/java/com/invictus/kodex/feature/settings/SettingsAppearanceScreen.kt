@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -60,6 +61,10 @@ fun SettingsAppearanceScreen(
     val density = LocalDensity.current
     val builtInDefaultPx = with(density) { DEFAULT_TEXT_SIZE_SP.sp.toPx() }
     val effectiveFontSizePx = if (fontSizePx > 0f) fontSizePx else builtInDefaultPx
+
+    val context = LocalContext.current
+    var showLanguage by remember { mutableStateOf(false) }
+    var languageTag by remember { mutableStateOf(com.invictus.kodex.core.locale.AppLanguage.stored(context)) }
 
     val selectedThemeName = if (themeId == EditorThemes.SYSTEM_DEFAULT) {
         stringResource(R.string.editor_theme_system_default)
@@ -102,6 +107,15 @@ fun SettingsAppearanceScreen(
                     onClick = { showThemePicker = true },
                 )
                 SettingsDivider()
+                ClickableSettingRow(
+                    title = stringResource(R.string.settings_language),
+                    subtitle = com.invictus.kodex.core.locale.AppLanguage.label(
+                        LocalContext.current, languageTag, stringResource(R.string.settings_language_system),
+                    ),
+                    chevron = XIcons.ChevronRight,
+                    onClick = { showLanguage = true },
+                )
+                SettingsDivider()
                 FontSizeRow(
                     label = stringResource(R.string.settings_font_size),
                     rawValuePx = effectiveFontSizePx,
@@ -111,6 +125,21 @@ fun SettingsAppearanceScreen(
         }
     }
 
+    if (showLanguage) {
+        LanguageDialog(
+            selected = languageTag,
+            onSelect = { tag ->
+                showLanguage = false
+                if (tag != languageTag) {
+                    com.invictus.kodex.core.locale.AppLanguage.set(context, tag)
+                    languageTag = tag
+                    (context as? android.app.Activity)?.recreate()
+                }
+            },
+            onDismiss = { showLanguage = false },
+        )
+    }
+
     if (showThemePicker) {
         EditorThemePickerSheet(
             selected = themeId,
@@ -118,6 +147,31 @@ fun SettingsAppearanceScreen(
             onDismiss = { showThemePicker = false },
         )
     }
+}
+
+@Composable
+private fun LanguageDialog(selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+    val rows = listOf("" to stringResource(R.string.settings_language_system)) +
+        com.invictus.kodex.core.locale.AppLanguage.options.map { it.tag to it.nativeName }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                rows.forEach { (tag, name) ->
+                    RadioSettingRow(
+                        title = name,
+                        subtitle = "",
+                        selected = tag == selected,
+                        onClick = { onSelect(tag) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }
 
 @Composable
