@@ -10,41 +10,9 @@ pick the matching section as the GitHub Release notes.
 
 ## [Unreleased]
 
-### Added
-- In-app terminal: the Workspace **Terminal** menu and editor **Run file** now open a tab inside Kodex.
-  The shell still runs in Termux (a small python bridge, `kodex-ptyd`, on 127.0.0.1 with a one-time
-  token); Kodex draws it with the Termux terminal view. Multiple tabs (rename, duplicate, close),
-  extra-keys row with sticky Ctrl/Alt, pinch to zoom, colour schemes, shell / scrollback / tab-limit /
-  wake-lock settings. Setting "Terminal inside Kodex" off restores the old open-Termux behaviour.
-- Termux setup now installs `python` (terminal engine) and shows its status.
+## [1.3.0] - 2026-12-05
 
-### ✨ Added
-
-#### 💻 Terminal (via Termux)
-- 🔌 **Optional terminal, off by default** — switch it on in **Settings → Workspace → Terminal (Termux)**. Nothing is bundled in the APK (+0 MB): Kodex hands off to the separate [Termux](https://github.com/termux/termux-app/releases) app (F-Droid / GitHub build), which brings a real terminal and packages such as git, ssh, python, node and clang.
-- 🖥️ **Terminal** — Workspace ⋮ → *Terminal* opens a Termux session already inside the project folder.
-- ▶️ **Run** — Workspace ⋮ → *Run* runs one command in the project folder in the background and shows its output and exit code inside Kodex. Suggested commands for the project (Gradle, npm, pip, cargo, go, make, git…) and your last 10 commands are one tap away, with elapsed time, exit code, copy / share / clear and a wrap-lines switch. Output arrives when the command finishes (no live stream) — **Run in Termux** runs the same command in a visible session for programs that need the keyboard.
-- 🏃 **Run file** — a ▶ button in the editor saves the file and runs it in a visible Termux session in its folder: `.py`, `.js` / `.mjs` / `.cjs`, `.sh` / `.bash`, `.rb`, `.php`, `.go`, `.java`, `.c`, `.cpp`, `.rs`. If the interpreter is missing it says which package to install.
-- 🔗 **`kodex` command in Termux** — `kodex file.py` opens a file in the editor, `kodex .` or `kodex folder` opens that folder as the project. It is installed automatically whenever Kodex opens a Termux session.
-- 🧭 **Termux setup screen** (*Settings → Workspace → Termux setup*) — live connection checks, a preset dropdown (Minimal, Web dev, Android / JVM, Python), package chips that show what is already installed, extra packages, a mirror dropdown, git name and email, and switches for storage access and upgrading first. The install runs in a visible Termux session and Kodex verifies the result afterwards. It never pops up on its own: if Termux is not ready, a snackbar offers a *Setup* button. Kodex only probes Termux when you ask (or after you pasted the setup command), because every call to a Termux that blocks external apps makes it show an error notification.
-
-### 🐞 Fixed
-- ⏭️ **Git: a failed pasted `git rm` can be skipped** — when a pasted snippet's `git rm` cannot run (for example the file is already deleted), the error dialog now has a **Skip** button that drops that step and carries on with the rest (add, commit, push).
-- 📲 **GitHub: Install / Update / Open is worked out again once the build list has loaded.** Before, an app already on the latest commit could keep showing *Update* because the first check ran before the commits were known.
-- 📥 **GitHub: a just-downloaded APK no longer offers *Download* again.** The list of downloaded files could be overwritten by an older, slower refresh; refreshes now run one at a time.
-
-### 🔄 Changed
-- 🖼️ The welcome banner on the home screen no longer draws the dark oval "shadow" under the glass panels.
-- 🧭 In **Settings → Workspace**, the *Terminal (Termux)* section now sits above *Search*.
-
-### 📝 Notes
-- Needs the Termux app (F-Droid / GitHub build) and a one-time step in it (`allow-external-apps`), which Kodex cannot switch on itself; the setup screen copies the command for you.
-- Kodex only calls Termux when you ask (or after you pasted the setup command): every call to a Termux that blocks external apps makes it show an error notification.
-- New permission: `com.termux.permission.RUN_COMMAND`.
-
-## [1.3.0] - 2026-11-11
-
-**Git, Tools & background-work release.** A full Tools hub (keystore generator, file splitter, image tracer), a much smarter and safer AI that can work with git, a Reflog screen, and Git network actions that keep running when you leave the app.
+**Git, Tools, Terminal & languages release.** A full Tools hub (keystore generator, file splitter, image tracer), a much smarter and safer AI that can work with git, a Reflog screen, and Git network actions that keep running when you leave the app.
 
 > [!IMPORTANT]
 > **⏸️ Development is paused for about six months** (until roughly **May 2027**). 1.3.0 is the last planned feature release before the break. Kodex stays fully usable — new features and non-critical fixes will wait, and issue replies may be slow.
@@ -67,6 +35,10 @@ pick the matching section as the GitHub Release notes.
 - 📡 **Push / pull / fetch keep going** — they finish even if you leave the screen or the app.
 - 📝 **Better AI commit messages** — Conventional-Commit types, unstaged and untracked files, and a Replace-or-fill switch.
 - ✏️ **Edit only what changed** — the Git diff editor opens just the changed hunks.
+- 💻 **Terminal inside Kodex** — the Terminal menu and *Run file* open real tabs in the app (the shell still runs in Termux).
+- 🌍 **Six more languages** — Spanish, Japanese, Chinese, Russian and Arabic, with an in-app language picker.
+- 🔎 **Search all settings** — one search finds any setting and pulses its row.
+- 🧠 **Smarter AI setup** — a model recommended for your free/paid key, retired models replaced automatically, and AI on files opened from outside a project.
 
 ### ✨ Added
 
@@ -107,6 +79,37 @@ pick the matching section as the GitHub Release notes.
 - 🧲 **Magnifier switch** — Settings → Editing → *Magnifier* turns off the zoom bubble that appears while dragging the cursor or selection handles.
 - 🎨 The Home hero art is tinted to the selected theme; recent projects use coloured folder tiles that match the Home cards.
 
+#### 💻 Terminal (via Termux)
+- In-app terminal: the Workspace **Terminal** menu and editor **Run file** now open a tab inside Kodex.
+  The shell still runs in Termux (a small python bridge, `kodex-ptyd`, on 127.0.0.1 with a one-time
+  token); Kodex draws it with the Termux terminal view. Multiple tabs (rename, duplicate, close),
+  extra-keys row with sticky Ctrl/Alt, pinch to zoom, colour schemes, shell / scrollback / tab-limit /
+  wake-lock settings. Setting "Terminal inside Kodex" off restores the old open-Termux behaviour.
+- Termux setup now installs `python` (terminal engine) and shows its status.
+- 🔌 **Optional terminal, off by default** — switch it on in **Settings → Workspace → Terminal (Termux)**. Nothing is bundled in the APK (+0 MB): Kodex hands off to the separate [Termux](https://github.com/termux/termux-app/releases) app (F-Droid / GitHub build), which brings a real terminal and packages such as git, ssh, python, node and clang.
+- 🖥️ **Terminal** — Workspace ⋮ → *Terminal* opens a Termux session already inside the project folder.
+- ▶️ **Run** — Workspace ⋮ → *Run* runs one command in the project folder in the background and shows its output and exit code inside Kodex. Suggested commands for the project (Gradle, npm, pip, cargo, go, make, git…) and your last 10 commands are one tap away, with elapsed time, exit code, copy / share / clear and a wrap-lines switch. Output arrives when the command finishes (no live stream) — **Run in Termux** runs the same command in a visible session for programs that need the keyboard.
+- 🏃 **Run file** — a ▶ button in the editor saves the file and runs it in a visible Termux session in its folder: `.py`, `.js` / `.mjs` / `.cjs`, `.sh` / `.bash`, `.rb`, `.php`, `.go`, `.java`, `.c`, `.cpp`, `.rs`. If the interpreter is missing it says which package to install.
+- 🔗 **`kodex` command in Termux** — `kodex file.py` opens a file in the editor, `kodex .` or `kodex folder` opens that folder as the project. It is installed automatically whenever Kodex opens a Termux session.
+- 🧭 **Termux setup screen** (*Settings → Workspace → Termux setup*) — live connection checks, a preset dropdown (Minimal, Web dev, Android / JVM, Python), package chips that show what is already installed, extra packages, a mirror dropdown, git name and email, and switches for storage access and upgrading first. The install runs in a visible Termux session and Kodex verifies the result afterwards. It never pops up on its own: if Termux is not ready, a snackbar offers a *Setup* button. Kodex only probes Termux when you ask (or after you pasted the setup command), because every call to a Termux that blocks external apps makes it show an error notification.
+
+#### 🌍 Languages
+- 🌐 **Six more app languages** — Spanish, Japanese, Chinese, Russian and Arabic, with full plural forms and right-to-left layout for Arabic. Pick one in **Settings → Appearance → Language** (or *System default*); the choice applies instantly and also shows in Android's per-app language list.
+- 🈯 About 2,060 of the app's strings are translated per language (the whole UI, including Git, GitHub Manager, Tools, Terminal and the AI screens); anything not translated falls back to English.
+
+#### 🔎 Settings search
+- 🔍 **Search all settings** — a search icon in Settings opens a pill search field with history and suggestions. Results show the setting, its category and a hint, with matched words highlighted. Tapping one opens its screen, scrolls to the row and pulses it once. Covers Appearance, Editor, Workspace, Keyboard shortcuts, GitHub, AI Assistant, Terminal, Advanced and About, on phone and tablet.
+
+#### 🤖 AI models & single files
+- 📄 **AI for files opened from outside a project** — the AI panel now works on a single file opened from anywhere. It sees and edits only that file (no folder listing, search or Git tools), and its chats are kept per file.
+- 📋 **Paste button for the API key.**
+- 🧠 **Best model for your key** — a *Recommended for your key* card suggests the newest stable fast model for a free key and the newest stable Pro model for a paid one. Gemini keys are auto-detected from one tiny test call to a Pro model; override it with the **Auto / Free / Paid** chips.
+- ♻️ **Retired models are replaced automatically** — a saved model the provider no longer lists (for example `gemini-2.5-flash`, which now returns 404) is switched to the best current model, both in Settings and when you send a message. A custom model ID is never touched.
+
+#### ✏️ Editor
+- ⬆️ **Find & replace bar back under the top bar**, with a new **Settings → Workspace → Search bar at bottom** option (off by default) to dock it above the symbol bar instead.
+- 🗂️ Fold menu entries (*Toggle fold*, *Fold all*, *Unfold all*) now have icons.
+
 ### 🔄 Changed
 - 📡 **Remote git work is background-safe** — push, pull and fetch run in an app-wide scope behind a foreground service, so leaving the screen or the app no longer stops them. On success you get a short toast; on failure a notification stays until you dismiss it.
 - ⚡ **Faster AI commit messages** — the model gets a compact, redacted diff (file list plus trimmed hunks; lock files, minified and binary files are listed only) and tighter output limits, and the work runs off the main thread.
@@ -115,6 +118,11 @@ pick the matching section as the GitHub Release notes.
 - 🧭 The Git screen top bar is lighter: the Reflog shortcut lives on the Stash screen.
 - 🧹 **Pull requests and issues were removed** from the GitHub Manager (and their AI summaries).
 - 🖱️ Several GitHub and editor settings screens were reorganised.
+- 🏠 **Home** — *Open file* and *New project* are now compact icon buttons on the same row as *Open Project*.
+- 👥 **About** — each developer shows their commit count again.
+- 🔀 **Git changes list** is sorted by file name (A to Z) in the Git screen and the Source Control drawer.
+- 🖼️ The welcome banner on the home screen no longer draws the dark oval "shadow" under the glass panels.
+- 🧭 In **Settings → Workspace**, the *Terminal (Termux)* section now sits above *Search*.
 
 ### 🐞 Fixed
 - 🔄 The Cleanup sheet no longer jitters up and down while scrolling (leftover scroll from inner lists dragged the sheet).
@@ -124,12 +132,22 @@ pick the matching section as the GitHub Release notes.
 - 🧩 The merge message no longer includes the leftover *Conflicts* list; build "ago" text is consistent and ticks live, and runs refresh on resume.
 - 🖼️ **Stale APK card** after a build completes.
 - ⌨️ Editor scrolling and multi-select on keystore chips.
+- 🗑️ **Git: pasted `git rm` with brace paths** such as `res/mipmap-{mdpi,hdpi,xhdpi}/ic_launcher.webp` no longer fails when one expanded path is missing; the missing ones are skipped as long as the group matched something.
+- 🎨 **AI app-icon changes keep the project's own icons** — the icon is written over the existing launcher files with their original names and formats (webp stays webp), including the adaptive foreground, background and monochrome layers, instead of adding new `kodex`-named files.
+- ⏭️ **Git: a failed pasted `git rm` can be skipped** — when a pasted snippet's `git rm` cannot run (for example the file is already deleted), the error dialog now has a **Skip** button that drops that step and carries on with the rest (add, commit, push).
+- 📲 **GitHub: Install / Update / Open is worked out again once the build list has loaded.** Before, an app already on the latest commit could keep showing *Update* because the first check ran before the commits were known.
+- 📥 **GitHub: a just-downloaded APK no longer offers *Download* again.** The list of downloaded files could be overwritten by an older, slower refresh; refreshes now run one at a time.
 
 ### 🛠️ Technical
 - New `GitRemoteWork` (app scope + foreground service) and `DownloadActionReceiver` (notification actions, process-wide `ActiveDownloads` handlers).
 - `CommitDiffCompactor`, `GitDiffHunkEditor`, `GitReflogScreen` and the native `TraceSession` (cached session, cancel token).
 - Pending editor jumps are stored on the tab buffer and applied once the view has a size.
 - Network git operations hold their own repository reference so they survive ViewModel clearing.
+
+### 📝 Notes
+- Needs the Termux app (F-Droid / GitHub build) and a one-time step in it (`allow-external-apps`), which Kodex cannot switch on itself; the setup screen copies the command for you.
+- Kodex only calls Termux when you ask (or after you pasted the setup command): every call to a Termux that blocks external apps makes it show an error notification.
+- New permission: `com.termux.permission.RUN_COMMAND`.
 
 ## [1.2.0] - 2026-10-14
 
