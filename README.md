@@ -462,6 +462,30 @@ Run workflow** and typing the tag name, without pushing a tag first.
 
 ---
 
+## 🙏 Acknowledgments
+
+### Built with open source
+
+Thank you to the editor, Git and Android projects, libraries, and individual contributors whose work makes projects like Kodex possible.
+
+| Explore the credits | Includes |
+|---|---|
+| [Editor](CITATION.md#editor) | Sora Editor, TextMate grammars |
+| [Git & GitHub](CITATION.md#git--github) | Eclipse JGit, OkHttp |
+| [Terminal](CITATION.md#terminal) | Termux terminal-emulator / terminal-view |
+| [Tools & previews](CITATION.md#tools--previews) | VTracer, Coil, AndroidSVG |
+| [Android & Kotlin](CITATION.md#android--kotlin) | Jetpack, Compose, Kotlin, Coroutines |
+
+[Full acknowledgments & citation information](CITATION.md) · [All contributors](https://github.com/Utsavrajputt/Kodex/graphs/contributors)
+
+---
+
+## 🤝 Community
+
+[Get help](SUPPORT.md) · [Report a bug](https://github.com/Utsavrajputt/Kodex/issues/new?template=bug_report.md) · [Suggest a feature](https://github.com/Utsavrajputt/Kodex/issues/new?template=feature_request.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+
+---
+
 ## 📄 License
 
 Kodex is free software under the **GNU Affero General Public License v3.0** — see [LICENSE](LICENSE).

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use Kodex, please cite it using the metadata below."
+type: software
+title: "Kodex"
+abstract: "A native Android code editor with real Git: fast editing, source control, GitHub Manager, previews and an optional AI assistant, with no bundled toolchain."
+authors:
+  - name: "Utsavrajputt"
+repository-code: "https://github.com/Utsavrajputt/Kodex"
+url: "https://github.com/Utsavrajputt/Kodex"
+license: AGPL-3.0-or-later
+keywords:
+  - Android
+  - code editor
+  - Git
+  - GitHub
+  - Jetpack Compose
+  - JGit
+  - Kotlin
+  - Material 3
+  - Sora Editor
+  - source control
+  - TextMate
+  - VTracer
