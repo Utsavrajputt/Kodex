@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="140" height="140" />
-</p>
-
-<h1 align="center">Kodex — Code · Edit · Build</h1>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.png">
+    <img src=".github/readme/hero-light.png" width="840" alt="Kodex — Code · Edit · Build. X logo with code brackets followed by the Kodex wordmark.">
+  </picture>
+</div>
 
 <p align="center">
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.invictus.kodex%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FUtsavrajputt%2FKodex%22%2C%22author%22%3A%22Utsavrajputt%22%2C%22name%22%3A%22Kodex%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D">
@@ -13,7 +14,7 @@
 <p align="center">
   <b>A native Android code editor with real Git — fast editing, source control and previews, with no bundled toolchain.</b>
   <br>
-  <i>No SDK manager, no built-in terminal, no Ubuntu rootfs — just your project folder, a fast editor and Git. Need a shell? Hand off to Termux, optionally.</i>
+  <i>No SDK manager, no bundled toolchain, no Ubuntu rootfs — just your project folder, a fast editor and Git. Need a shell? Open the optional in-app terminal, powered by Termux.</i>
 </p>
 
 > [!NOTE]
@@ -459,6 +460,26 @@ Run workflow** and typing the tag name, without pushing a tag first.
 - `REQUEST_INSTALL_PACKAGES` — install APKs you download from your GitHub builds (only after you tap *Install*)
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` — keep long GitHub jobs and AI replies running while the app is in the background
 - `com.termux.permission.RUN_COMMAND` — optional: lets Kodex ask the Termux app to open a session or run a command, only after you enable the terminal and allow it
+
+---
+
+## 💙 Support
+
+Kodex is free and open source, with no ads and no trackers. If it saves you time, a small contribution helps keep it going. Starring the repo and sharing it helps just as much.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="fastlane/metadata/android/en-US/images/upiqr-code-dark.svg">
+    <img src="fastlane/metadata/android/en-US/images/upiqr-code.svg" width="240" alt="UPI QR code. Scan it with any UPI app to support Kodex.">
+  </picture>
+  <br>
+  <b>UPI (India)</b> · <code>utsavrajput@yesfam</code>
+</p>
+
+<p align="center">
+  <a href="https://buymeacoffee.com/utsavrajput"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+  <a href="https://github.com/sponsors/Utsavrajputt"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+</p>
 
 ---
 
