@@ -3,6 +3,7 @@ package com.invictus.kodex.feature.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -1251,11 +1252,25 @@ private fun EditorOverflowMenu(
 @Composable
 private fun TabBar(state: EditorUiState, onEvent: (EditorEvent) -> Unit) {
     val listState = rememberLazyListState()
-    LaunchedEffect(state.activePath) {
+    // Keep the open tab fully on screen (other tabs may scroll out of view): bring it in if it is
+    // off-screen, and nudge the strip if it is only partly visible at either edge.
+    LaunchedEffect(state.activePath, state.tabs.size) {
         val index = state.tabs.indexOfFirst { it.path == state.activePath }
-        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+        if (index < 0) return@LaunchedEffect
+        var info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        if (info == null) {
             listState.animateScrollToItem(index)
+            info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
         }
+        val layout = listState.layoutInfo
+        val start = layout.viewportStartOffset
+        val end = layout.viewportEndOffset
+        val delta = when {
+            info.offset < start -> info.offset - start
+            info.offset + info.size > end -> info.offset + info.size - end
+            else -> 0
+        }
+        if (delta != 0) listState.animateScrollBy(delta.toFloat())
     }
 
     var draggingPath by remember { mutableStateOf<String?>(null) }

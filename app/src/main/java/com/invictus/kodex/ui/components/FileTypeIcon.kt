@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,18 +37,33 @@ fun FileTypeIcon(
         return
     }
     val style = remember(name) { FileTypeConfig.styleFor(name) }
+    // The label is sized from the badge itself (not a fixed 9sp) so "MD", "CFF" or "JSON" always fit
+    // inside the box at any icon size and stay centred, whatever the system font scale is.
+    val label = style.label
+    val factor = when {
+        label.length <= 1 -> 0.58f
+        label.length == 2 -> 0.46f
+        label.length == 3 -> 0.35f
+        label.length == 4 -> 0.28f
+        else -> 0.23f
+    }
+    val fontSize = with(LocalDensity.current) { (size.toPx() * factor).toSp() }
     Box(
         modifier = modifier
             .size(size)
-            .background(style.background, MaterialTheme.shapes.extraSmall),
+            .background(style.background, RoundedCornerShape(size * 0.22f)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = style.label,
+            text = label,
             color = style.foreground,
-            fontSize = 9.sp,
+            fontSize = fontSize,
+            lineHeight = fontSize,
+            letterSpacing = (-0.3).sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
         )
     }
 }
