@@ -590,16 +590,30 @@ fun ReadyApkBody(
     }
 }
 
-// ---- Artifacts section: every live artifact of the latest build (ARM64 ones too) -------
+// ---- Artifacts section: every live artifact of the newest builds (ARM64 ones too) -----
 
-/** Every live artifact of the latest build: ARM64 (also shown in the APK card), armeabi, universal, ... */
+/** How many recent builds (workflow runs) the Artifacts section lists. */
+private const val MAX_BUILDS_SHOWN = 6
+
+/**
+ * Every live artifact of the APK card's build plus the newest few builds of ANY workflow (the native-git build, a failed
+ * run that still uploaded its log, ...), newest build first. A build = one workflow run (else one commit).
+ */
 internal fun extraArtifacts(state: GitHubToolsState, now: Instant = Instant.now()): List<GhArtifact> {
-    val found = state.apk as? ApkCardState.Found
-    val build = found?.let { ApkResolver.buildOf(state.artifacts, it.candidate.artifact) }
-        ?: ApkResolver.newestBuild(state.artifacts, now)
-    return build
-        .filter { !it.isExpiredAt(now) }
-        .sortedBy { it.name.lowercase() }
+    val live = state.artifacts.filter { !it.isExpiredAt(now) }
+    if (live.isEmpty()) return emptyList()
+    val apkBuild = (state.apk as? ApkCardState.Found)
+        ?.let { ApkResolver.buildOf(live, it.candidate.artifact) }
+        .orEmpty()
+    val apkIds = apkBuild.map { it.id }.toSet()
+    val others = live
+        .filter { it.id !in apkIds }
+        .groupBy { a -> a.runId?.let { "run$it" } ?: a.sha?.takeIf { it.isNotEmpty() }?.let { "sha$it" } ?: "id${a.id}" }
+        .values
+    val builds = (listOfNotNull(apkBuild.takeIf { it.isNotEmpty() }) + others)
+        .sortedByDescending { build -> build.maxOf { it.createdAt ?: Instant.EPOCH } }
+        .take(MAX_BUILDS_SHOWN)
+    return builds.flatMap { build -> build.sortedBy { it.name.lowercase() } }.distinctBy { it.id }
 }
 
 fun LazyListScope.artifactsSection(

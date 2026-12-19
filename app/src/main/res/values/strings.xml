@@ -1313,6 +1313,8 @@
     <string name="gh_filter_failed">Failed</string>
     <string name="gh_filter_running">Running</string>
     <string name="gh_filter_cancelled">Cancelled</string>
+    <string name="gh_filter_skipped">Skipped</string>
+    <string name="gh_filter_scheduled">Scheduled</string>
     <string name="gh_filter_workflow">Workflow</string>
     <string name="gh_filter_all_workflows">All workflows</string>
     <string name="gh_status_success">Success</string>

@@ -14,9 +14,16 @@ enum class CleanupKind { Runs, Deployments, Artifacts }
 /** Filters of plan 8.6. Flags that do not apply to a [kind] are ignored for it. */
 data class CleanupFilters(
     val kind: CleanupKind = CleanupKind.Runs,
-    /** Runs: include failed runs (on by default: failed runs are what people clean up). With [cancelled] also set the two are OR-ed; neither = all completed. */
+    /**
+     * Runs: include failed runs (on by default: failed runs are what people clean up). [failed], [cancelled] and [skipped]
+     * are OR-ed when more than one is set; none of them = every completed run.
+     */
     val failed: Boolean = true,
     val cancelled: Boolean = false,
+    /** Runs whose jobs were all skipped (a workflow's `if:` was false), e.g. a scheduled cleanup that had nothing to do. */
+    val skipped: Boolean = false,
+    /** Runs only: just the runs started by a schedule (cron) trigger. */
+    val scheduledOnly: Boolean = false,
     /** Runs only. */
     val workflowId: Long? = null,
     val olderThanDays: Int? = null,
@@ -52,7 +59,11 @@ object CleanupPlanner {
         workflowName: (GhRun) -> String,
         artifactBytesByRun: Map<Long, Long> = emptyMap(),
     ): CleanupPlan {
-        val scoped = runs.filter { it.isCompleted && (filters.workflowId == null || it.workflowId == filters.workflowId) }
+        val scoped = runs.filter {
+            it.isCompleted &&
+                (filters.workflowId == null || it.workflowId == filters.workflowId) &&
+                (!filters.scheduledOnly || it.event == "schedule")
+        }
         val latestSuccessId = runs
             .filter { it.display == RunDisplayStatus.Success }
             .maxWithOrNull(compareBy<GhRun>({ it.createdAt ?: Instant.EPOCH }, { it.id }))?.id
@@ -135,8 +146,10 @@ object CleanupPlanner {
     }
 
     private fun statusMatches(r: GhRun, f: CleanupFilters): Boolean {
-        if (!f.failed && !f.cancelled) return true
-        return (f.failed && r.display == RunDisplayStatus.Failed) || (f.cancelled && r.display == RunDisplayStatus.Cancelled)
+        if (!f.failed && !f.cancelled && !f.skipped) return true
+        return (f.failed && r.display == RunDisplayStatus.Failed) ||
+            (f.cancelled && r.display == RunDisplayStatus.Cancelled) ||
+            (f.skipped && r.display == RunDisplayStatus.Skipped)
     }
 
     private fun cutoff(now: Instant, days: Int?): Instant? = days?.let { now.minus(it.toLong(), ChronoUnit.DAYS) }

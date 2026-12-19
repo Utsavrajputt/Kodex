@@ -397,6 +397,8 @@ private fun FilterRows(c: CleanupState, workflows: List<GhWorkflow>, tools: GitH
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             FilterChip(selected = f.failed, onClick = { set(f.copy(failed = !f.failed)) }, label = { Text(stringResource(R.string.gh_filter_failed)) })
             FilterChip(selected = f.cancelled, onClick = { set(f.copy(cancelled = !f.cancelled)) }, label = { Text(stringResource(R.string.gh_filter_cancelled)) })
+            FilterChip(selected = f.skipped, onClick = { set(f.copy(skipped = !f.skipped)) }, label = { Text(stringResource(R.string.gh_filter_skipped)) })
+            FilterChip(selected = f.scheduledOnly, onClick = { set(f.copy(scheduledOnly = !f.scheduledOnly)) }, label = { Text(stringResource(R.string.gh_filter_scheduled)) })
             var menu by remember { mutableStateOf(false) }
             Box {
                 OutlinedButton(onClick = { menu = true }) {
