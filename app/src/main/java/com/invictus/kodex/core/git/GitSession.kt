@@ -67,6 +67,7 @@ import org.eclipse.jgit.treewalk.CanonicalTreeParser
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
 import org.eclipse.jgit.treewalk.filter.PathFilter
+import org.eclipse.jgit.transport.CredentialItem
 import org.eclipse.jgit.transport.CredentialsProvider
 import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.util.FS
@@ -426,7 +427,7 @@ class GitSession(
         timedLock {
             if (isUntracked) {
                 File(workTree, path).deleteRecursively()
-            } else {
+            } else if (!nativeBackend.discardPath(path.normalized())) {
                 git.checkout().addPath(path.normalized()).call()
             }
         }
@@ -642,7 +643,7 @@ class GitSession(
             if (repository.resolve(target) == null) {
                 throw IllegalArgumentException("Can't resolve '$target'.")
             }
-            git.reset().setRef(target).setMode(mode.toJgit()).call()
+            if (!nativeBackend.reset(target, mode)) git.reset().setRef(target).setMode(mode.toJgit()).call()
         }
         Unit
     }
@@ -673,6 +674,7 @@ class GitSession(
                     val headId = repository.resolve("HEAD")
                     headId?.let { id -> RevWalk(repository).use { it.parseCommit(id).fullMessage } } ?: message
                 } else message
+                if (nativeBackend.commit(effectiveMessage, amend, identity.toNative())) return@timedLock nativeHeadSummary()
                 val commit = git.commit()
                     .setMessage(effectiveMessage)
                     .setAmend(amend)
@@ -717,6 +719,19 @@ class GitSession(
         onProgress: (GitProgress) -> Unit = {},
     ): GitResult<Unit> = ioOp(TITLE_PUSH) {
         timedLock {
+            val nativeBranch = currentBranchName()
+            val nativeUrl = if (nativeBranch != null) nativeNetUrl(remote, push = true) else null
+            if (nativeBranch != null && nativeUrl != null) {
+                val auth = nativeAuth(credentials, nativeUrl)
+                if (credentials == null || auth != null) {
+                    // Force = force-with-lease on the commit we last fetched (same refusal as the JGit check below).
+                    val lease = if (force) repository.resolve("refs/remotes/$remote/$nativeBranch")?.name else null
+                    if (nativeBackend.push(remote, nativeUrl, auth, nativeBranch, force, lease, progressOf(onProgress))) {
+                        setUpstreamIfMissing(nativeBranch, remote)
+                        return@timedLock
+                    }
+                }
+            }
             if (force) {
                 val branch = currentBranchName()
                     ?: throw IllegalStateException("Detached HEAD: force push needs a branch.")
@@ -813,6 +828,16 @@ class GitSession(
         onProgress: (GitProgress) -> Unit = {},
     ): GitResult<Unit> = ioOp(TITLE_PULL) {
         timedLock {
+            val nativeUrl = if (currentBranchName() != null) nativeNetUrl(remote, push = false) else null
+            if (nativeUrl != null) {
+                val auth = nativeAuth(credentials, nativeUrl)
+                if ((credentials == null || auth != null) &&
+                    nativeBackend.pull(
+                        remote, nativeUrl, auth, branch?.trim()?.takeIf { it.isNotEmpty() }, rebase,
+                        resolveIdentity()?.toNative(), progressOf(onProgress),
+                    )
+                ) return@timedLock
+            }
             git.fetch()
                 .setRemote(remote)
                 .setCredentialsProvider(credentials)
@@ -827,6 +852,7 @@ class GitSession(
             if (rebase) cmd.setRebase(true)
             // Pull may replay commits (rebase) or make a merge commit; give JGit our identity.
             withCommitterIdentity(required = false) { cmd.call() }
+            Unit
         }
         Unit
     }
@@ -838,12 +864,20 @@ class GitSession(
         onProgress: (GitProgress) -> Unit = {},
     ): GitResult<Unit> = ioOp(TITLE_FETCH) {
         timedLock {
+            val nativeUrl = nativeNetUrl(remote, push = false)
+            if (nativeUrl != null) {
+                val auth = nativeAuth(credentials, nativeUrl)
+                if ((credentials == null || auth != null) &&
+                    nativeBackend.fetch(remote, nativeUrl, auth, progressOf(onProgress))
+                ) return@timedLock
+            }
             git.fetch()
                 .setRemote(remote)
                 .setCredentialsProvider(credentials)
                 .setRemoveDeletedRefs(true)
                 .setProgressMonitor(gitProgressMonitor(onProgress))
                 .call()
+            Unit
         }
         Unit
     }
@@ -854,31 +888,9 @@ class GitSession(
     suspend fun fileDiff(path: String): GitResult<GitFileDiffResult> =
         ioOp(TITLE_DIFF) { readOnly { doFileDiff(path.normalized()) } }
 
-    private fun doFileDiff(relPath: String): GitFileDiffResult {
+    private suspend fun doFileDiff(relPath: String): GitFileDiffResult {
         val headId = repository.resolve("HEAD")
-        val reader = repository.newObjectReader()
-        val oldTree: AbstractTreeIterator = try {
-            if (headId != null) {
-                val revWalk = RevWalk(repository)
-                try {
-                    val tree = revWalk.parseCommit(headId).tree
-                    CanonicalTreeParser().apply { reset(reader, tree) }
-                } finally {
-                    revWalk.close()
-                }
-            } else {
-                EmptyTreeIterator()
-            }
-        } finally {
-            reader.close()
-        }
-        val out = java.io.ByteArrayOutputStream()
-        git.diff()
-            .setOldTree(oldTree)
-            .setPathFilter(PathFilter.create(relPath))
-            .setOutputStream(out)
-            .call()
-        val raw = out.toString("UTF-8")
+        val raw = nativeBackend.fileDiffRaw(relPath) ?: jgitFileDiffRaw(relPath, headId)
         val base = DiffParser.parse(raw, relPath, File(workTree, relPath).absolutePath)
         // Image "before": pull the HEAD blob bytes so the UI can show old vs new.
         if (base.isImage && headId != null && base.oldImageBytes == null) {
@@ -902,9 +914,37 @@ class GitSession(
         return base
     }
 
+    /** JGit's HEAD-vs-worktree diff for [relPath] (also covers untracked files, which `git diff HEAD` leaves out). */
+    private fun jgitFileDiffRaw(relPath: String, headId: ObjectId?): String {
+        val reader = repository.newObjectReader()
+        val oldTree: AbstractTreeIterator = try {
+            if (headId != null) {
+                val revWalk = RevWalk(repository)
+                try {
+                    val tree = revWalk.parseCommit(headId).tree
+                    CanonicalTreeParser().apply { reset(reader, tree) }
+                } finally {
+                    revWalk.close()
+                }
+            } else {
+                EmptyTreeIterator()
+            }
+        } finally {
+            reader.close()
+        }
+        val out = java.io.ByteArrayOutputStream()
+        git.diff()
+            .setOldTree(oldTree)
+            .setPathFilter(PathFilter.create(relPath))
+            .setOutputStream(out)
+            .call()
+        return out.toString("UTF-8")
+    }
+
     /** Raw `git diff --cached` patch text (empty when nothing staged). M20: AI commit messages. */
     suspend fun stagedDiffText(): GitResult<String> = ioOp(TITLE_DIFF) {
         readOnly {
+            nativeBackend.diffText(cached = true, context = null)?.let { return@readOnly it }
             val out = java.io.ByteArrayOutputStream()
             git.diff().setCached(true).setOutputStream(out).call()
             out.toString("UTF-8")
@@ -914,6 +954,7 @@ class GitSession(
     /** Raw `git diff` patch text (index vs worktree). M20: fallback when nothing is staged. */
     suspend fun workTreeDiffText(): GitResult<String> = ioOp(TITLE_DIFF) {
         readOnly {
+            nativeBackend.diffText(cached = false, context = null)?.let { return@readOnly it }
             val out = java.io.ByteArrayOutputStream()
             git.diff().setOutputStream(out).call()
             out.toString("UTF-8")
@@ -942,7 +983,8 @@ class GitSession(
         }
     }
 
-    private fun diffText(cached: Boolean, context: Int): String {
+    private suspend fun diffText(cached: Boolean, context: Int): String {
+        nativeBackend.diffText(cached, context)?.let { return it }
         val out = java.io.ByteArrayOutputStream()
         git.diff().setCached(cached).setContextLines(context).setOutputStream(out).call()
         return out.toString("UTF-8")
@@ -1439,6 +1481,17 @@ class GitSession(
 
     suspend fun cherryPick(commitId: String): GitResult<Unit> = ioOp(TITLE_CHERRY_PICK) {
         timedLock {
+            val target = repository.resolve(commitId.trim())
+            val who = resolveIdentity()?.toNative()
+            if (target != null && who != null) {
+                when (nativeBackend.cherryPick(target.name, who)) {
+                    com.invictus.kodex.core.git.nativegit.NativePick.OK -> return@timedLock
+                    com.invictus.kodex.core.git.nativegit.NativePick.CONFLICTS -> throw IllegalStateException(
+                        "Cherry-pick finished with status CONFLICTING. Resolve conflicts in the drawer.",
+                    )
+                    null -> Unit // refused before changing anything: JGit runs below
+                }
+            }
             val result = git.cherryPick()
                 .include(repository.resolve(commitId.trim()))
                 .call()
@@ -1465,6 +1518,7 @@ class GitSession(
     /** Files touched by [commitId] versus its first parent (or the empty tree for a root commit). */
     suspend fun commitFiles(commitId: String): GitResult<List<GitCommitFile>> = ioOp(TITLE_DIFF) {
         readOnly {
+            nativeBackend.commitFiles(commitId.trim())?.let { return@ioOp it }
             withCommitTrees(commitId) { oldIt, newIt ->
                 git.diff()
                     .setOldTree(oldIt)
@@ -1491,6 +1545,7 @@ class GitSession(
     /** Total lines (added, removed) of [commitId] versus its first parent. Separate from [commitFiles] on purpose. */
     suspend fun commitLineStats(commitId: String): GitResult<Pair<Int, Int>> = ioOp(TITLE_DIFF) {
         readOnly {
+            nativeBackend.commitLineStats(commitId.trim())?.let { return@ioOp it }
             withCommitTrees(commitId) { oldIt, newIt ->
                 org.eclipse.jgit.diff.DiffFormatter(org.eclipse.jgit.util.io.DisabledOutputStream.INSTANCE).use { fmt ->
                     fmt.setRepository(repository)
@@ -1514,7 +1569,8 @@ class GitSession(
         ioOp(TITLE_DIFF) {
             readOnly {
                 val rel = path.normalized()
-                val raw = withCommitTrees(commitId) { oldIt, newIt ->
+                val nativeRaw = nativeBackend.commitFileDiffRaw(commitId.trim(), rel)
+                val raw = nativeRaw ?: withCommitTrees(commitId) { oldIt, newIt ->
                     val out = java.io.ByteArrayOutputStream()
                     git.diff()
                         .setOldTree(oldIt)
@@ -1633,15 +1689,18 @@ class GitSession(
 
     suspend fun stashCreate(message: String?): GitResult<Unit> = ioOp(TITLE_STASH) {
         timedLock {
-            val cmd = git.stashCreate()
-            if (!message.isNullOrBlank()) cmd.setWorkingDirectoryMessage(message.trim())
-            cmd.call()
+            if (!nativeBackend.stashPush(message, resolveIdentity()?.toNative())) {
+                val cmd = git.stashCreate()
+                if (!message.isNullOrBlank()) cmd.setWorkingDirectoryMessage(message.trim())
+                cmd.call()
+            }
         }
         Unit
     }
 
     suspend fun stashList(): GitResult<List<GitStashInfo>> = ioOp(TITLE_STASH) {
         readOnly {
+            nativeBackend.stashList()?.let { return@ioOp it }
             git.stashList().call().toList().mapIndexed { index, c ->
                 GitStashInfo(
                     ref = "stash@{$index}",
@@ -1655,14 +1714,18 @@ class GitSession(
 
     suspend fun stashApply(ref: String, pop: Boolean): GitResult<Unit> = ioOp(TITLE_STASH) {
         timedLock {
-            git.stashApply().setStashRef(ref).call()
-            if (pop) git.stashDrop().setStashRef(stashIndexFromRef(ref)).call()
+            val idx = stashIndexFromRef(ref)
+            if (!nativeBackend.stashApply(idx, resolveIdentity()?.toNative())) git.stashApply().setStashRef(ref).call()
+            if (pop && !nativeBackend.stashDrop(idx)) git.stashDrop().setStashRef(idx).call()
         }
         Unit
     }
 
     suspend fun stashDrop(ref: String): GitResult<Unit> = ioOp(TITLE_STASH) {
-        timedLock { git.stashDrop().setStashRef(stashIndexFromRef(ref)).call() }
+        timedLock {
+            val idx = stashIndexFromRef(ref)
+            if (!nativeBackend.stashDrop(idx)) git.stashDrop().setStashRef(idx).call()
+        }
         Unit
     }
 
@@ -1868,6 +1931,15 @@ class GitSession(
             if (currentBranchName() == name) {
                 throw IllegalStateException("Already on '$name'.")
             }
+            // Native `git merge` first; null = it refused before changing anything (JGit then runs and raises its own error).
+            nativeBackend.merge(commitId.name, name, resolveIdentity()?.toNative())?.let { nm ->
+                return@timedLock when (nm) {
+                    com.invictus.kodex.core.git.nativegit.NativeMerge.FAST_FORWARD -> MergeOutcome.FAST_FORWARD
+                    com.invictus.kodex.core.git.nativegit.NativeMerge.MERGED -> MergeOutcome.MERGED
+                    com.invictus.kodex.core.git.nativegit.NativeMerge.UP_TO_DATE -> MergeOutcome.ALREADY_UP_TO_DATE
+                    com.invictus.kodex.core.git.nativegit.NativeMerge.CONFLICTS -> MergeOutcome.CONFLICTS
+                }
+            }
             val result = git.merge()
                 .include(commitId)
                 .setFastForward(MergeCommand.FastForwardMode.FF)
@@ -1962,7 +2034,10 @@ class GitSession(
             if (repository.readMergeHeads() == null) return@ioOp Unit
             repository.writeMergeCommitMsg(null)
             repository.writeMergeHeads(null)
-            git.reset().setMode(ResetCommand.ResetType.HARD).call()
+            // git's own leftovers of a native merge: harmless, but don't let them pile up.
+            File(repository.directory, "MERGE_MODE").delete()
+            File(repository.directory, "AUTO_MERGE").delete()
+            if (!nativeBackend.reset("HEAD", GitResetMode.HARD)) git.reset().setMode(ResetCommand.ResetType.HARD).call()
         }
         Unit
     }
@@ -1977,6 +2052,7 @@ class GitSession(
                     throw IllegalStateException("No merge is in progress.")
                 }
                 val identity = resolveIdentity() ?: throw GitIdentityMissingException()
+                if (nativeBackend.commit(msg, false, identity.toNative())) return@timedLock nativeHeadSummary()
                 val summary = git.commit()
                     .setMessage(msg)
                     .setAuthor(identity.name, identity.email)
@@ -2190,6 +2266,8 @@ class GitSession(
             if (currentBranchName() == name) {
                 throw IllegalStateException("Already on '$name'.")
             }
+            val who = resolveIdentity() ?: throw GitIdentityMissingException()
+            nativeBackend.rebase(onto.name, who.toNative())?.let { return@timedLock it.toOutcome() }
             withCommitterIdentity(required = true) {
                 git.rebase().setUpstream(onto).call().status.toOutcome()
             }
@@ -2201,6 +2279,10 @@ class GitSession(
         timedLock {
             if (!repository.repositoryState.isRebasing) {
                 throw IllegalStateException("No rebase is in progress.")
+            }
+            if (nativeBackend.ownsRebase()) {
+                val who = resolveIdentity() ?: throw GitIdentityMissingException()
+                return@timedLock (nativeBackend.rebaseStep(skip = false, who = who.toNative()) ?: throw nativeRebaseUnavailable()).toOutcome()
             }
             withCommitterIdentity(required = true) {
                 git.rebase().setOperation(RebaseCommand.Operation.CONTINUE).call().status.toOutcome()
@@ -2214,6 +2296,10 @@ class GitSession(
             if (!repository.repositoryState.isRebasing) {
                 throw IllegalStateException("No rebase is in progress.")
             }
+            if (nativeBackend.ownsRebase()) {
+                val who = resolveIdentity() ?: throw GitIdentityMissingException()
+                return@timedLock (nativeBackend.rebaseStep(skip = true, who = who.toNative()) ?: throw nativeRebaseUnavailable()).toOutcome()
+            }
             withCommitterIdentity(required = true) {
                 git.rebase().setOperation(RebaseCommand.Operation.SKIP).call().status.toOutcome()
             }
@@ -2224,9 +2310,27 @@ class GitSession(
     suspend fun abortRebase(): GitResult<Unit> = ioOp(TITLE_REBASE) {
         timedLock {
             if (!repository.repositoryState.isRebasing) return@ioOp Unit
+            if (nativeBackend.ownsRebase()) {
+                if (!nativeBackend.rebaseAbort()) throw nativeRebaseUnavailable()
+                return@ioOp Unit
+            }
             git.rebase().setOperation(RebaseCommand.Operation.ABORT).call()
         }
         Unit
+    }
+
+    private fun nativeRebaseUnavailable() = IllegalStateException(
+        "This rebase was started with native git. Turn native git back on (Settings > Diagnostics) to continue or abort it.",
+    )
+
+    private fun com.invictus.kodex.core.git.nativegit.NativeRebase.toOutcome(): RebaseOutcome = when (this) {
+        com.invictus.kodex.core.git.nativegit.NativeRebase.FAST_FORWARD -> RebaseOutcome.FAST_FORWARD
+        com.invictus.kodex.core.git.nativegit.NativeRebase.OK -> RebaseOutcome.OK
+        com.invictus.kodex.core.git.nativegit.NativeRebase.UP_TO_DATE -> RebaseOutcome.ALREADY_UP_TO_DATE
+        com.invictus.kodex.core.git.nativegit.NativeRebase.CONFLICTS -> RebaseOutcome.CONFLICTS
+        com.invictus.kodex.core.git.nativegit.NativeRebase.NOTHING_TO_COMMIT -> throw IllegalStateException(
+            "Nothing left to commit for this step — try Skip instead.",
+        )
     }
 
     private fun RebaseResult.Status.toOutcome(): RebaseOutcome = when (this) {
@@ -2274,6 +2378,47 @@ class GitSession(
             if (oldEmail == null) cfg.unset(user, null, emailKey) else cfg.setString(user, null, emailKey, oldEmail)
         }
     }
+
+    /** Summary of the commit native git just made (one `git log -1`; JGit reads it when that is unavailable). Call under [mutex]. */
+    private suspend fun nativeHeadSummary(): GitCommitSummary {
+        val made = nativeBackend.log(1, 0, null)?.firstOrNull()
+            ?: RevWalk(repository).use { w -> w.parseCommit(repository.resolve(Constants.HEAD)).toSummary() }
+        lastStatus = lastStatus?.afterCommit()
+        return made
+    }
+
+    private fun Identity.toNative() = com.invictus.kodex.core.git.nativegit.NativeIdentity(name, email)
+
+    /**
+     * URL native git may use for [remote], or null when JGit must handle it: not HTTP(S) (ssh has no client in the
+     * bundled git), or a separate push URL / custom push refspec that the token header or our refspec wouldn't match.
+     */
+    private fun nativeNetUrl(remote: String, push: Boolean): String? {
+        val cfg = repository.config
+        val sec = ConfigConstants.CONFIG_REMOTE_SECTION
+        val url = cfg.getString(sec, remote, ConfigConstants.CONFIG_KEY_URL) ?: return null
+        if (!com.invictus.kodex.core.git.nativegit.NativeNet.isHttp(url)) return null
+        if (push && (cfg.getStringList(sec, remote, "pushurl").isNotEmpty() || cfg.getStringList(sec, remote, "push").isNotEmpty())) return null
+        return url
+    }
+
+    /**
+     * The token behind a JGit [CredentialsProvider] (they all come from [GitTokenCredentialsProvider]). Null means
+     * "no credentials": for a non-null provider that makes the caller use JGit instead of sending nothing.
+     */
+    private fun nativeAuth(credentials: CredentialsProvider?, url: String): com.invictus.kodex.core.git.nativegit.NativeNet.Auth? {
+        val p = credentials ?: return null
+        val user = CredentialItem.Username()
+        val pass = CredentialItem.Password()
+        val ok = runCatching { p.get(URIish(url), user, pass) }.getOrDefault(false)
+        if (!ok) return null
+        val token = pass.value?.let { String(it) }.orEmpty()
+        pass.clear()
+        return if (token.isBlank()) null else com.invictus.kodex.core.git.nativegit.NativeNet.Auth(user.value.orEmpty(), token)
+    }
+
+    private fun progressOf(onProgress: (GitProgress) -> Unit): (com.invictus.kodex.core.git.nativegit.NativeNet.Line) -> Unit =
+        { l -> onProgress(GitProgress(l.task, l.current, l.total)) }
 
     private fun resolveIdentity(): Identity? {
         val localName = repository.config.getString(

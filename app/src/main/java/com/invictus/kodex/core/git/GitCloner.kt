@@ -21,6 +21,17 @@ object GitCloner {
     ): GitResult<File> = withContext(Dispatchers.IO) {
         val startNs = System.nanoTime()
         try {
+            // Native git first (HTTPS only; null = unavailable, JGit clones). A started native clone that fails
+            // is reported as-is: re-running it with JGit would download the repository twice.
+            val auth = if (token.isNotBlank()) com.invictus.kodex.core.git.nativegit.NativeNet.Auth(username, token) else null
+            val nativeDone = com.invictus.kodex.core.git.nativegit.NativeNet.clone(
+                url = url, auth = auth, directory = directory, branch = branch,
+                isCancelled = isCancelled, onProgress = onProgress,
+            )
+            if (nativeDone == true) {
+                GitLog.record("Git clone", true, (System.nanoTime() - startNs) / 1_000_000, 0, "user", directory.path, branch, null)
+                return@withContext GitResult.Ok(directory)
+            }
             val tracker = GitCloneProgressTracker(cancelCheck = isCancelled, onProgress = onProgress)
             val cmd = Git.cloneRepository()
                 .setURI(url)

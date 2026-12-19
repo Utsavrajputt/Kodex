@@ -5,6 +5,8 @@ import android.system.Os
 import android.util.Base64
 import com.invictus.kodex.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.KeyStore
@@ -71,8 +73,10 @@ object NativeGit {
         val stderr: String,
         val millis: Long,
         val timedOut: Boolean = false,
+        /** The caller's `isCancelled` flipped and the process was killed. */
+        val cancelled: Boolean = false,
     ) {
-        val ok: Boolean get() = exitCode == 0 && !timedOut
+        val ok: Boolean get() = exitCode == 0 && !timedOut && !cancelled
     }
 
     /** The bundled `git` executable, or null (normal edition, or the binary didn't get extracted). */
@@ -162,6 +166,10 @@ object NativeGit {
         workDir: File? = null,
         extraEnv: Map<String, String> = emptyMap(),
         timeoutMs: Long = 120_000,
+        /** Called for every stderr line / carriage-return update (git's `--progress` output), on a reader thread. */
+        onStderrLine: ((String) -> Unit)? = null,
+        /** Polled while the process runs; true kills it. Coroutine cancellation kills it too. */
+        isCancelled: () -> Boolean = { false },
     ): Output = withContext(Dispatchers.IO) {
         val bin = binary(context)
             ?: return@withContext Output(127, "", "native git is not bundled in this build", 0)
@@ -197,9 +205,42 @@ object NativeGit {
         var out = ""
         var err = ""
         val readOut = thread(name = "native-git-out") { out = runCatching { process.inputStream.bufferedReader().readText() }.getOrDefault("") }
-        val readErr = thread(name = "native-git-err") { err = runCatching { process.errorStream.bufferedReader().readText() }.getOrDefault("") }
-        val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-        if (!finished) process.destroyForcibly()
+        val readErr = thread(name = "native-git-err") {
+            err = runCatching {
+                if (onStderrLine == null) {
+                    process.errorStream.bufferedReader().readText()
+                } else {
+                    // Progress uses '\r' to redraw one line, so split on both '\r' and '\n'.
+                    val all = StringBuilder()
+                    val line = StringBuilder()
+                    val reader = process.errorStream.bufferedReader()
+                    while (true) {
+                        val c = reader.read()
+                        if (c < 0) break
+                        all.append(c.toChar())
+                        if (c == '\r'.code || c == '\n'.code) {
+                            if (line.isNotEmpty()) { runCatching { onStderrLine(line.toString()) }; line.setLength(0) }
+                        } else line.append(c.toChar())
+                    }
+                    if (line.isNotEmpty()) runCatching { onStderrLine(line.toString()) }
+                    all.toString()
+                }
+            }.getOrDefault("")
+        }
+        var finished = false
+        var cancelled = false
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        try {
+            // waitFor(timeout) returns the moment the process exits, so polling adds no latency.
+            while (true) {
+                if (process.waitFor(100, TimeUnit.MILLISECONDS)) { finished = true; break }
+                if (isCancelled()) { cancelled = true; break }
+                if (System.nanoTime() >= deadline) break
+                currentCoroutineContext().ensureActive()
+            }
+        } finally {
+            if (!finished) process.destroyForcibly()
+        }
         readOut.join(2_000)
         readErr.join(2_000)
         Output(
@@ -207,7 +248,8 @@ object NativeGit {
             stdout = out,
             stderr = err,
             millis = (System.nanoTime() - started) / 1_000_000,
-            timedOut = !finished,
+            timedOut = !finished && !cancelled,
+            cancelled = cancelled,
         )
     }
 }

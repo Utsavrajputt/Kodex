@@ -590,14 +590,14 @@ fun ReadyApkBody(
     }
 }
 
-// ---- Artifacts section: every live artifact of the newest builds (ARM64 ones too) -----
+// ---- Artifacts section: every live artifact of the latest build (ARM64 ones too) -----
 
-/** How many recent builds (workflow runs) the Artifacts section lists. */
-private const val MAX_BUILDS_SHOWN = 6
+/** How many recent builds (workflow runs) the Artifacts section lists: only the latest one. */
+private const val MAX_BUILDS_SHOWN = 1
 
 /**
- * Every live artifact of the APK card's build plus the newest few builds of ANY workflow (the native-git build, a failed
- * run that still uploaded its log, ...), newest build first. A build = one workflow run (else one commit).
+ * Every live artifact of the latest build only: the newest of the APK card's build and any other workflow run (the
+ * native-git build, a failed run that still uploaded its log, ...). A build = one workflow run (else one commit).
  */
 internal fun extraArtifacts(state: GitHubToolsState, now: Instant = Instant.now()): List<GhArtifact> {
     val live = state.artifacts.filter { !it.isExpiredAt(now) }
