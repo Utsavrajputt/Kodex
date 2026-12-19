@@ -32,6 +32,7 @@ class KodexApp : Application() {
         com.invictus.kodex.ai.usage.UsageStore.init(this)
         CrashHandler.install(this)
         GitLog.init(this)
+        com.invictus.kodex.core.git.nativegit.NativeGit.init(this)
         ThemeSettings.init(this)
         installGitByteCounting()
         installGitPerformanceTuning()

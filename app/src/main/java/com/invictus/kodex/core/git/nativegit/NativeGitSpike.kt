@@ -76,8 +76,23 @@ object NativeGitSpike {
                 log("native  run ${i + 1}: ${r.millis} ms  exit ${r.exitCode}  $n changed paths")
                 if (!r.ok) r.stderr.trim().lines().take(5).forEach { log("        $it") }
             }
+            log("--- git log -n 300 on $repo")
+            repeat(2) { i ->
+                val r = NativeGit.run(context, listOf("log", "--format=%H", "-n", "300"), repo)
+                log("native  log run ${i + 1}: ${r.millis} ms  exit ${r.exitCode}  ${r.stdout.lines().count { it.isNotBlank() }} commits")
+            }
             val session = GitSession(repo)
             try {
+                repeat(2) { i ->
+                    val t0 = System.nanoTime()
+                    val r = session.log(300)
+                    val ms = (System.nanoTime() - t0) / 1_000_000
+                    val what = when (r) {
+                        is GitResult.Ok -> "${r.value.size} commits"
+                        is GitResult.Err -> "error: ${r.error.message}"
+                    }
+                    log("session log run ${i + 1}: $ms ms  $what  (native first, JGit fallback)")
+                }
                 repeat(2) { i ->
                     val t0 = System.nanoTime()
                     val r = session.status()

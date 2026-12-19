@@ -2,10 +2,12 @@ package com.invictus.kodex.core.git.nativegit
 
 import android.content.Context
 import android.system.Os
+import android.util.Base64
 import com.invictus.kodex.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.KeyStore
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -25,8 +27,43 @@ object NativeGit {
     private const val GIT_LIB = "libgit.so"
     private const val REMOTE_LIB = "libgit-remote-https.so"
 
-    /** Android's system CA store (OpenSSL hashed-directory format, which libcurl/OpenSSL read). */
+    /**
+     * Android's own cacerts dir is named with the OLD OpenSSL subject hash, which OpenSSL 3 (bundled
+     * here) never looks up, so TLS failed with "unable to get local issuer certificate". Instead we
+     * export the platform trust store (system + user CAs) to one PEM file and hand it to git via
+     * `GIT_SSL_CAINFO`. [CA_PATH] is only the last-resort fallback if the export fails.
+     */
     private const val CA_PATH = "/system/etc/security/cacerts"
+    private const val CA_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+
+    private const val PREFS = "native_git"
+    private const val KEY_ENABLED = "enabled"
+
+    @Volatile private var appContext: Context? = null
+
+    /** User switch (Settings > Diagnostics): off forces JGit everywhere. Default on in the native edition. */
+    @Volatile
+    var enabled: Boolean = true
+        private set
+
+    /** Call once from [android.app.Application.onCreate]. */
+    fun init(context: Context) {
+        val app = context.applicationContext
+        appContext = app
+        enabled = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
+    }
+
+    fun setEnabled(value: Boolean) {
+        enabled = value
+        appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_ENABLED, value)?.apply()
+    }
+
+    /** The app context when native git may be used right now (native edition, switch on, binary present), else null. */
+    fun contextIfUsable(): Context? {
+        if (!BuildConfig.NATIVE_GIT || !enabled) return null
+        val ctx = appContext ?: return null
+        return ctx.takeIf { isAvailable(it) }
+    }
 
     data class Output(
         val exitCode: Int,
@@ -47,7 +84,7 @@ object NativeGit {
 
     fun isAvailable(context: Context): Boolean = binary(context) != null
 
-    private class Dirs(val exec: File, val home: File, val templates: File)
+    private class Dirs(val exec: File, val home: File, val templates: File, val caBundle: File?)
 
     /** Creates the exec dir with its symlinks (repointed when the app was updated and the lib dir moved). */
     private fun prepare(context: Context): Dirs {
@@ -83,7 +120,36 @@ object NativeGit {
                 Os.symlink(target.path, link.path)
             }
         }
-        return Dirs(exec, home, templates)
+        return Dirs(exec, home, templates, caBundle(base))
+    }
+
+    /** PEM bundle of the platform trust store; rebuilt weekly (or when missing). Null if it can't be made. */
+    @Synchronized
+    private fun caBundle(base: File): File? {
+        val f = File(base, "cacert.pem")
+        if (f.length() > 0 && System.currentTimeMillis() - f.lastModified() < CA_MAX_AGE_MS) return f
+        return try {
+            val ks = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+            val sb = StringBuilder()
+            var count = 0
+            val aliases = ks.aliases()
+            while (aliases.hasMoreElements()) {
+                val cert = ks.getCertificate(aliases.nextElement()) ?: continue
+                sb.append("-----BEGIN CERTIFICATE-----\n")
+                sb.append(Base64.encodeToString(cert.encoded, Base64.DEFAULT))
+                sb.append("-----END CERTIFICATE-----\n")
+                count++
+            }
+            if (count == 0) {
+                f.takeIf { it.length() > 0 }
+            } else {
+                val tmp = File(base, "cacert.pem.tmp")
+                tmp.writeText(sb.toString())
+                if (tmp.renameTo(f)) f else f.takeIf { it.length() > 0 }
+            }
+        } catch (t: Throwable) {
+            f.takeIf { it.length() > 0 }
+        }
     }
 
     /**
@@ -115,7 +181,7 @@ object NativeGit {
             put("GIT_TEMPLATE_DIR", dirs.templates.path)
             put("GIT_CONFIG_NOSYSTEM", "1")
             put("GIT_TERMINAL_PROMPT", "0")
-            put("GIT_SSL_CAPATH", CA_PATH)
+            if (dirs.caBundle != null) put("GIT_SSL_CAINFO", dirs.caBundle.path) else put("GIT_SSL_CAPATH", CA_PATH)
             put("GIT_EDITOR", ":")
             put("GIT_SEQUENCE_EDITOR", ":")
             put("LC_ALL", "C")
@@ -127,18 +193,19 @@ object NativeGit {
             return@withContext Output(126, "", "could not start git: $t", 0)
         }
         runCatching { process.outputStream.close() }
-        val out = StringBuilder()
-        val err = StringBuilder()
-        val readOut = thread(name = "native-git-out") { process.inputStream.bufferedReader().forEachLine { out.appendLine(it) } }
-        val readErr = thread(name = "native-git-err") { process.errorStream.bufferedReader().forEachLine { err.appendLine(it) } }
+        // readText keeps the output byte-exact (git -z output holds NULs and paths may contain newlines).
+        var out = ""
+        var err = ""
+        val readOut = thread(name = "native-git-out") { out = runCatching { process.inputStream.bufferedReader().readText() }.getOrDefault("") }
+        val readErr = thread(name = "native-git-err") { err = runCatching { process.errorStream.bufferedReader().readText() }.getOrDefault("") }
         val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
         if (!finished) process.destroyForcibly()
         readOut.join(2_000)
         readErr.join(2_000)
         Output(
             exitCode = if (finished) process.exitValue() else -1,
-            stdout = out.toString(),
-            stderr = err.toString(),
+            stdout = out,
+            stderr = err,
             millis = (System.nanoTime() - started) / 1_000_000,
             timedOut = !finished,
         )

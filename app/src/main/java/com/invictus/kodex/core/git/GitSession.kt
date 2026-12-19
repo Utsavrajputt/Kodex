@@ -122,6 +122,9 @@ class GitSession(
     }
     private val mutex: Mutex get() = mutexRegistry.getOrPut(repoKey) { Mutex() }
 
+    /** Native git (real `git` binary, native edition only); every method falls back to the JGit path when it returns null. */
+    private val nativeBackend = com.invictus.kodex.core.git.nativegit.NativeGitBackend(workTree)
+
     private val repositoryLazy: Lazy<Repository> = lazy {
         FileRepositoryBuilder().setWorkTree(workTree).setMustExist(true).build()
     }
@@ -182,7 +185,7 @@ class GitSession(
 
     /** Refresh snapshot + status together under the mutex; what the UI shows after any op. */
     suspend fun refresh(): GitResult<Pair<GitRepoSnapshot, GitWorkingTreeStatus>> =
-        ioOp(TITLE_STATUS) { timedLock { doSnapshot() to doStatus() } }
+        ioOp(TITLE_STATUS) { timedLock { nativeRefresh() ?: (doSnapshot() to doStatus()) } }
 
     /** Snapshot only (HEAD, branch, tracking, merge/rebase state): no working-tree walk, unlike [refresh]. */
     suspend fun snapshot(): GitResult<GitRepoSnapshot> =
@@ -197,7 +200,10 @@ class GitSession(
      */
     suspend fun refreshFull(): GitResult<Triple<GitRepoSnapshot, GitWorkingTreeStatus, List<GitRemoteInfo>>> =
         ioOp(TITLE_STATUS) {
-            timedLock { Triple(doSnapshot(), doStatus(), readRemotes()) }
+            timedLock {
+                val (snap, status) = nativeRefresh() ?: (doSnapshot() to doStatus())
+                Triple(snap, status, readRemotes())
+            }
         }
 
     /**
@@ -208,7 +214,7 @@ class GitSession(
         ioOp(TITLE_STATUS) { readOnly { statusForPaths(paths.map { it.normalized() }) } }
 
     suspend fun status(): GitResult<GitWorkingTreeStatus> =
-        ioOp(TITLE_STATUS) { timedLock { doStatus() } }
+        ioOp(TITLE_STATUS) { timedLock { nativeRefresh()?.second ?: doStatus() } }
 
     // ---- stage / unstage ---------------------------------------------------
 
@@ -335,9 +341,11 @@ class GitSession(
         timedLock {
             val hadDeletions = lastStatus?.changes.orEmpty()
                 .any { it.unstaged == GitWorkingState.DELETED }
-            git.add().addFilepattern(".").call()
-            if (hadDeletions) {
-                git.add().addFilepattern(".").setUpdate(true).call()
+            if (!nativeBackend.stageAll()) {
+                git.add().addFilepattern(".").call()
+                if (hadDeletions) {
+                    git.add().addFilepattern(".").setUpdate(true).call()
+                }
             }
         }
         Unit
@@ -406,7 +414,7 @@ class GitSession(
     }
 
     suspend fun unstageAll(): GitResult<Unit> = ioOp(TITLE_STAGE) {
-        timedLock { git.reset().setMode(ResetCommand.ResetType.MIXED).call() }
+        timedLock { if (!nativeBackend.unstageAll()) git.reset().setMode(ResetCommand.ResetType.MIXED).call() }
         Unit
     }
 
@@ -1098,6 +1106,7 @@ class GitSession(
         readOnly {
             val up = upstreamOf(branch) ?: return@ioOp null
             val local = repository.resolve("refs/heads/$branch") ?: return@ioOp null
+            nativeBackend.divergence(local.name, up.remoteRef.name)?.let { return@ioOp it }
             val walk = RevWalk(repository)
             try {
                 walk.setRetainBody(false)
@@ -1153,13 +1162,13 @@ class GitSession(
                     if (repository.resolve(start) == null) throw IllegalArgumentException("Can't resolve '$start'.")
                     git.branchCreate().setName(n).setStartPoint(start)
                         .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.NOTRACK).call()
-                    if (checkout && !relinkHeadIfSameCommit(n)) git.checkout().setName(n).call()
+                    if (checkout && !relinkHeadIfSameCommit(n)) switchTo(n, create = false)
                 } else if (repository.resolve("HEAD") == null) {
                     // Unborn: branch has no tip yet, just point HEAD at the new name.
                     repository.updateRef(Constants.HEAD).link(Constants.R_HEADS + n)
                 } else {
                     git.branchCreate().setName(n).call()
-                    if (checkout && !relinkHeadIfSameCommit(n)) git.checkout().setName(n).call()
+                    if (checkout && !relinkHeadIfSameCommit(n)) switchTo(n, create = false)
                 }
             }
             Unit
@@ -1175,7 +1184,7 @@ class GitSession(
                 git.branchCreate().setName(local).setStartPoint(ref)
                     .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.TRACK).call()
             }
-            if (!relinkHeadIfSameCommit(local)) git.checkout().setName(local).call()
+            if (!relinkHeadIfSameCommit(local)) switchTo(local, create = false)
         }
         Unit
     }
@@ -1188,10 +1197,20 @@ class GitSession(
             } else if (!create && relinkHeadIfSameCommit(n)) {
                 // Target branch already points at HEAD's commit: nothing to write, see below.
             } else {
-                git.checkout().setName(n).setCreateBranch(create).call()
+                switchTo(n, create)
             }
         }
         Unit
+    }
+
+    /**
+     * Switches to local branch [n] (creating it from HEAD when [create]): native `git switch` first,
+     * JGit when native is unavailable or git refused (so conflicts still surface as JGit's usual errors).
+     * Must run under [mutex].
+     */
+    private suspend fun switchTo(n: String, create: Boolean) {
+        if (nativeBackend.switchBranch(n, create)) return
+        git.checkout().setName(n).setCreateBranch(create).call()
     }
 
     /**
@@ -1384,6 +1403,7 @@ class GitSession(
     suspend fun log(max: Int = 300, path: String? = null, skip: Int = 0): GitResult<List<GitCommitSummary>> =
         ioOp(TITLE_LOG) {
             readOnly {
+                nativeBackend.log(max, skip, path?.normalized())?.let { return@ioOp it }
                 if (repository.resolve("HEAD") == null) return@ioOp emptyList()
                 val cmd = git.log().setMaxCount(max).setSkip(skip)
                 if (path != null) cmd.addPath(path.normalized())
@@ -1400,9 +1420,9 @@ class GitSession(
         readOnly {
             if (repository.resolve("HEAD") == null) return@ioOp emptyList()
             val q = query.trim()
-            git.log().setMaxCount(3000).call()
-                .asSequence()
-                .map { it.toSummary() }
+            val history = nativeBackend.log(3000, 0, null)?.asSequence()
+                ?: git.log().setMaxCount(3000).call().asSequence().map { it.toSummary() }
+            history
                 .filter {
                     when (mode) {
                         GitLogSearchMode.MESSAGE -> it.message.contains(q, ignoreCase = true)
@@ -1656,6 +1676,7 @@ class GitSession(
 
     suspend fun listTags(): GitResult<List<GitTagInfo>> = ioOp(TITLE_TAG) {
         readOnly {
+            nativeBackend.tags()?.let { return@ioOp it }
             val walk = RevWalk(repository)
             try {
                 git.tagList().call().map { ref ->
@@ -2269,6 +2290,23 @@ class GitSession(
         val name = cfg.getString(ConfigConstants.CONFIG_USER_SECTION, null, ConfigConstants.CONFIG_KEY_NAME)
         val email = cfg.getString(ConfigConstants.CONFIG_USER_SECTION, null, ConfigConstants.CONFIG_KEY_EMAIL)
         return if (!name.isNullOrBlank() && !email.isNullOrBlank()) Identity(name, email) else null
+    }
+
+    /**
+     * Snapshot + status from one native `git status`, or null (caller uses JGit). Must run under [mutex].
+     * When git reports no upstream, JGit's config / same-named-remote inference still decides tracking,
+     * so ahead/behind stays identical to the JGit path.
+     */
+    private suspend fun nativeRefresh(): Pair<GitRepoSnapshot, GitWorkingTreeStatus>? {
+        val n = nativeBackend.statusFull() ?: return null
+        var snap = n.snapshot
+        val branch = snap.headName
+        if (snap.trackingInfo == null && branch != null && snap.hasCommits) {
+            val tracking = runCatching { trackingInfo(branch) }.getOrNull()
+            if (tracking != null) snap = snap.copy(trackingInfo = tracking)
+        }
+        lastStatus = n.status
+        return snap to n.status
     }
 
     private fun doSnapshot(): GitRepoSnapshot {

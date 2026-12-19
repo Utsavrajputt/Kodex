@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.invictus.kodex.R
+import com.invictus.kodex.core.git.nativegit.NativeGit
 import com.invictus.kodex.core.git.nativegit.NativeGitSpike
 import kotlinx.coroutines.launch
 
@@ -41,8 +43,16 @@ fun NativeGitTestCard(modifier: Modifier = Modifier) {
     var repoPath by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
     var output by remember { mutableStateOf("") }
+    var useNative by remember { mutableStateOf(NativeGit.enabled) }
 
     Column(modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.native_git_use_title)) },
+            supportingContent = { Text(stringResource(R.string.native_git_use_desc)) },
+            trailingContent = {
+                Switch(checked = useNative, onCheckedChange = { useNative = it; NativeGit.setEnabled(it) })
+            },
+        )
         ListItem(
             modifier = Modifier.clickable { expanded = !expanded },
             headlineContent = { Text(stringResource(R.string.native_git_test_title)) },
