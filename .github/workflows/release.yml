@@ -76,6 +76,11 @@ jobs:
       - name: Build native image tracer
         run: bash .github/scripts/build-native.sh
 
+      - name: Fetch prebuilt native git
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/fetch-native-git.sh --require
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

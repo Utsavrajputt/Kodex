@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a real `git` for Android arm64 (bionic, API 30) with HTTPS support and drops it into
-# app/src/nativegit/jniLibs/arm64-v8a/, where the `native` build (-PnativeGit=true) packages it.
-#
+# app/src/nativegit/jniLibs/arm64-v8a/ (published as the native-git-v1 release asset by native-git-build.yml, then
+# downloaded by fetch-native-git.sh into every APK build).
 #   libgit.so              the `git` executable (a PIE binary named lib*.so so Gradle packages it)
 #   libgit-remote-https.so git-remote-http / git-remote-https helper (libcurl + OpenSSL, static)
 #

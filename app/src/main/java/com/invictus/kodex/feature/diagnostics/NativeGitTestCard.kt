@@ -32,12 +32,14 @@ import com.invictus.kodex.core.git.nativegit.NativeGitSpike
 import kotlinx.coroutines.launch
 
 /**
- * Native edition only (see `BuildConfig.NATIVE_GIT`): a collapsible self-test for the bundled git binary.
+ * Shown only where the bundled git binary exists (arm64 builds): a collapsible self-test for it.
  * Collapsed by default so the git logs underneath keep their space.
  */
 @Composable
 fun NativeGitTestCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Not bundled (armeabi-v7a, or a build made without the git binaries): nothing to test or switch.
+    if (!NativeGit.isAvailable(context)) return
     val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
     var repoPath by remember { mutableStateOf("") }
