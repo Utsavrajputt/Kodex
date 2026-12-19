@@ -119,6 +119,7 @@ fun GitHubRunsScreen(
                                         busy = run.id in state.busyRunIds,
                                         onOpen = { onOpenRunLog(run.id) },
                                         onCopyError = { vm.copyError(run) },
+                                        onCopyLog = { vm.copyLog(run) },
                                         onRerun = { failedOnly -> vm.rerun(run, failedOnly) },
                                         onCancel = { pendingCancel = run },
                                         onDelete = { pendingDelete = run },

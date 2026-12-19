@@ -21,3 +21,7 @@ app/src/main/jniLibs/
 # Pages staging (scripts/stage_pages.py, preview.yml)
 /site/
 /preview-assets/
+
+# Native git edition (built in CI by build-native-git.sh)
+app/src/nativegit/jniLibs/
+native-git-build/

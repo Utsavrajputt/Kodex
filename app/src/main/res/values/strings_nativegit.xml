@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_git_test_title">Native git test</string>
+    <string name="native_git_test_desc">Checks the bundled git: commit, merge, rebase, HTTPS, and speed against JGit</string>
+    <string name="native_git_test_repo_hint">Repo folder to time git status on (optional)</string>
+    <string name="native_git_test_run">Run test</string>
+    <string name="native_git_test_running">Running…</string>
+</resources>

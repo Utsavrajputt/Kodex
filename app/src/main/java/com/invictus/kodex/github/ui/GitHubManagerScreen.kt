@@ -294,6 +294,7 @@ private fun ReadyContent(
                                 percent = state.live?.takeIf { it.run.id == run.id && it.progress.hasSteps }?.progress?.percent,
                                 onOpen = { onOpenRunLog(run.id) },
                                 onCopyError = { vm.copyError(run) },
+                                onCopyLog = { vm.copyLog(run) },
                                 onRerun = { failedOnly -> vm.rerun(run, failedOnly) },
                                 onCancel = { pendingCancel = run },
                                 onDelete = { pendingDelete = run },
@@ -540,6 +541,7 @@ internal fun RunRow(
     busy: Boolean,
     onOpen: () -> Unit,
     onCopyError: () -> Unit,
+    onCopyLog: () -> Unit,
     onRerun: (failedOnly: Boolean) -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
@@ -610,6 +612,11 @@ internal fun RunRow(
                 text = { Text(stringResource(R.string.gh_action_open_log)) },
                 leadingIcon = { Icon(XIcons.Article, contentDescription = null) },
                 onClick = { menu = false; onOpen() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.gh_action_copy_log)) },
+                leadingIcon = { Icon(XIcons.ContentCopy, contentDescription = null) },
+                onClick = { menu = false; onCopyLog() },
             )
             if (run.isFailed) {
                 DropdownMenuItem(

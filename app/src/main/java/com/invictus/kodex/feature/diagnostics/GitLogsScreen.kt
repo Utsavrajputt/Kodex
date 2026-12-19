@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.invictus.kodex.BuildConfig
 import com.invictus.kodex.R
 import com.invictus.kodex.core.diagnostics.GitLog
 import com.invictus.kodex.ui.icons.XIcons
@@ -123,6 +124,10 @@ fun GitLogsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            if (BuildConfig.NATIVE_GIT) {
+                NativeGitTestCard()
+                HorizontalDivider()
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.git_logs_toggle)) },
                 supportingContent = { Text(stringResource(R.string.git_logs_toggle_desc)) },

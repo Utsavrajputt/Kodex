@@ -371,6 +371,30 @@ class GitHubManagerViewModel(
         }
     }
 
+    /** "Copy log" in the run menu: every job's log (failed jobs first), the end kept when it is too long for the clipboard. */
+    fun copyLog(run: GhRun) {
+        val repo = repository ?: return
+        if (run.id in _state.value.busyRunIds) return
+        _state.update { it.copy(busyRunIds = it.busyRunIds + run.id) }
+        viewModelScope.launch {
+            try {
+                val text = com.invictus.kodex.github.notify.CopyRunLogActivity.fullRunLog(repo, run, COPY_LOG_CHARS)
+                if (text.isBlank()) {
+                    _events.tryEmit(GhEvent.Snack(GhText.Res(R.string.gh_copy_nothing)))
+                } else {
+                    _events.tryEmit(GhEvent.Copy(COPY_LOG_LABEL, text, GhText.Res(R.string.gh_copy_log_done)))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: GitHubError) {
+                applyBanner(e)
+                _events.tryEmit(GhEvent.Snack(describe(e)))
+            } finally {
+                _state.update { it.copy(busyRunIds = it.busyRunIds - run.id) }
+            }
+        }
+    }
+
     private fun applyBanner(e: GitHubError) {
         val banner = when (e) {
             is GitHubError.Unauthorized -> GhBanner.TokenInvalid
@@ -396,6 +420,9 @@ class GitHubManagerViewModel(
         private const val LIVE_WAIT_MS = 2_000L
         private const val AFTER_DONE_MS = 2_500L
         const val COPY_LABEL = "GitHub run error"
+        const val COPY_LOG_LABEL = "GitHub run log"
+        /** Small enough for the system clipboard (a bigger clip can be refused); the END of each job is kept. */
+        const val COPY_LOG_CHARS = 150_000
 
         fun factory(projectPath: String, lite: Boolean = false) = viewModelFactory {
             initializer {

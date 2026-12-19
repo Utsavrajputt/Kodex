@@ -1324,6 +1324,7 @@
     <string name="gh_run_actions">Actions for run #%1$d</string>
     <string name="gh_action_open_log">View log</string>
     <string name="gh_action_copy_error">Copy error</string>
+    <string name="gh_action_copy_log">Copy log</string>
     <string name="gh_action_rerun">Re-run</string>
     <string name="gh_action_rerun_failed">Re-run failed jobs</string>
     <string name="gh_action_cancel_run">Cancel run</string>

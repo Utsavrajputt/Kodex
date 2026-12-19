@@ -70,13 +70,22 @@ class CopyRunLogActivity : ComponentActivity() {
         return log.excerpt
     }
 
+    private fun toast(ctx: Context, msg: String) {
+        Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show() }
+    }
+
+    companion object {
     /** Every job's log, one after the other under a heading, the whole text capped for the clipboard. */
-    private suspend fun fullRunLog(repo: com.invictus.kodex.github.data.GitHubRepository, run: com.invictus.kodex.github.api.GhRun): String {
+    internal suspend fun fullRunLog(
+        repo: com.invictus.kodex.github.data.GitHubRepository,
+        run: com.invictus.kodex.github.api.GhRun,
+        totalChars: Int = TOTAL_CHARS,
+    ): String {
         val jobs = repo.jobs(run.id).take(MAX_JOBS)
         if (jobs.isEmpty()) return repo.loadRunLog(run, run.name).also { it.file?.delete() }.excerpt
         // Failed jobs first, each gets an equal share of the budget; when over, the START of a job is dropped (the end has the error).
         val ordered = jobs.sortedByDescending { it.isFailed }
-        val share = (TOTAL_CHARS / ordered.size).coerceAtLeast(20_000)
+        val share = (totalChars / ordered.size).coerceAtLeast(20_000)
         val out = StringBuilder()
         for (job in ordered) {
             val log = repo.loadRunLog(run, run.name, job.id)
@@ -90,11 +99,6 @@ class CopyRunLogActivity : ComponentActivity() {
         return out.toString().trim()
     }
 
-    private fun toast(ctx: Context, msg: String) {
-        Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show() }
-    }
-
-    companion object {
         /** Outlives the (already closed) activity so the copy finishes after it is gone. */
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         const val EXTRA_OWNER = "owner"

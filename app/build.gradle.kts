@@ -7,6 +7,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Native git edition: `-PnativeGit=true` (CI: native-git-build.yml). Same app and UI, installs side by side
+// (applicationId suffix .native), bundles a real git binary (src/nativegit/jniLibs) that git operations use,
+// with JGit as the fallback. arm64-v8a only.
+val nativeGit = (project.findProperty("nativeGit") as String?) == "true"
+
 android {
     namespace = "com.invictus.kodex"
     compileSdk = 36
@@ -29,14 +34,18 @@ android {
         // Run number of the preview.yml workflow run that built this APK (0 for every other build).
         // The Preview update channel compares it with the newest successful run of that workflow.
         buildConfigField("int", "PREVIEW_RUN", "0")
+        buildConfigField("boolean", "NATIVE_GIT", nativeGit.toString())
+        // Launcher label: the native edition is told apart from the normal app it sits next to.
+        manifestPlaceholders["appLabel"] = if (nativeGit) "Kodex Native" else "@string/app_name"
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = if (nativeGit) ".native.debug" else ".debug"
             versionNameSuffix = "-${getCommitCount()}"
         }
         release {
+            if (nativeGit) applicationIdSuffix = ".native"
             // R8 code shrinking + obfuscation. Keep rules live in proguard-rules.pro
             // (JGit, Sora/tm4e, Room, WebView). Resource shrinking stays off for now.
             isMinifyEnabled = true
@@ -73,8 +82,13 @@ android {
         abi {
             isEnable = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) || it.contains("Preview", ignoreCase = true) }
             reset()
-            include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = true
+            if (nativeGit) {
+                include("arm64-v8a")
+                isUniversalApk = false
+            } else {
+                include("arm64-v8a", "armeabi-v7a")
+                isUniversalApk = true
+            }
         }
     }
 
@@ -83,7 +97,14 @@ android {
         buildConfig = true
     }
 
+    if (nativeGit) {
+        sourceSets.getByName("main").jniLibs.srcDir("src/nativegit/jniLibs")
+    }
+
     packaging {
+        // The git binaries are executed from the native-library dir, so they must be extracted
+        // on install (extractNativeLibs=true) instead of being mapped straight out of the APK.
+        if (nativeGit) jniLibs.useLegacyPackaging = true
         resources {
             // Sora/tm4e pull in several jars that each ship these; harmless to drop.
             excludes += setOf(
