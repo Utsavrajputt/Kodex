@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.util.concurrent.CountDownLatch
 import java.io.File
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
@@ -37,6 +38,7 @@ object NativeGit {
      */
     private const val CA_PATH = "/system/etc/security/cacerts"
     private const val CA_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+    private const val DIRS_TTL_MS = 60L * 60 * 1000
 
     private const val PREFS = "native_git"
     private const val KEY_ENABLED = "enabled"
@@ -75,6 +77,8 @@ object NativeGit {
         val timedOut: Boolean = false,
         /** The caller's `isCancelled` flipped and the process was killed. */
         val cancelled: Boolean = false,
+        /** Time spent in the git process itself (start to exit). `millis - runMillis` is our own setup/teardown overhead. */
+        val runMillis: Long = 0,
     ) {
         val ok: Boolean get() = exitCode == 0 && !timedOut && !cancelled
     }
@@ -89,6 +93,21 @@ object NativeGit {
     fun isAvailable(context: Context): Boolean = binary(context) != null
 
     private class Dirs(val exec: File, val home: File, val templates: File, val caBundle: File?)
+
+    private class DirsCache(val libDir: String, val dirs: Dirs, val at: Long)
+    @Volatile private var dirsCache: DirsCache? = null
+
+    /**
+     * [prepare] once per app run instead of per git call (it is a handful of mkdirs/readlinks/stat syscalls on every
+     * status). Redone when the lib dir moves (app update) and hourly, which also refreshes the CA bundle.
+     */
+    private fun dirsFor(context: Context): Dirs {
+        val libDir = context.applicationInfo.nativeLibraryDir
+        val now = System.currentTimeMillis()
+        val c = dirsCache
+        if (c != null && c.libDir == libDir && now - c.at < DIRS_TTL_MS) return c.dirs
+        return prepare(context).also { dirsCache = DirsCache(libDir, it, now) }
+    }
 
     /** Creates the exec dir with its symlinks (repointed when the app was updated and the lib dir moved). */
     private fun prepare(context: Context): Dirs {
@@ -105,7 +124,12 @@ object NativeGit {
         // checkout.workers=0: parallel checkout on every core (rebase/merge/checkout of many files).
         // fsyncMethod=batch: one flash sync for a batch of new objects instead of one per object.
         // fetch.writeCommitGraph: history / merge-base / log stay fast after a fetch.
+        // feature.manyFiles = index v4 (smaller, faster to load) + untracked cache. JGit 5.13 reads and writes around
+        // v4 fine, but git >= 2.40 also turns on index.skipHash with it (all-zero checksum): JGit rejects such an
+        // index, so skipHash is pinned off.
         val wanted = "[safe]\n\tdirectory = *\n" +
+            "[feature]\n\tmanyFiles = true\n" +
+            "[index]\n\tskipHash = false\n" +
             "[core]\n\tuntrackedCache = true\n\tpreloadIndex = true\n\tfsyncMethod = batch\n" +
             "[checkout]\n\tworkers = 0\n" +
             "[fetch]\n\twriteCommitGraph = true\n"
@@ -175,7 +199,7 @@ object NativeGit {
             ?: return@withContext Output(127, "", "native git is not bundled in this build", 0)
         val started = System.nanoTime()
         val dirs = try {
-            prepare(context)
+            dirsFor(context)
         } catch (t: Throwable) {
             return@withContext Output(126, "", "could not prepare git exec dir: $t", 0)
         }
@@ -198,8 +222,10 @@ object NativeGit {
         val process = try {
             pb.start()
         } catch (t: Throwable) {
+            dirsCache = null // maybe the exec dir went stale: rebuild it on the next call
             return@withContext Output(126, "", "could not start git: $t", 0)
         }
+        val procStart = System.nanoTime()
         runCatching { process.outputStream.close() }
         // readText keeps the output byte-exact (git -z output holds NULs and paths may contain newlines).
         var out = ""
@@ -230,10 +256,16 @@ object NativeGit {
         var finished = false
         var cancelled = false
         val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        // Process.waitFor(timeout) polls in 100 ms sleeps on Android, which made every quick git call (a 20 ms status)
+        // take ~100 ms. A thread blocked in the plain waitFor() plus a latch wakes the instant git exits.
+        val exited = CountDownLatch(1)
+        thread(name = "native-git-wait", isDaemon = true) {
+            try { process.waitFor() } catch (_: InterruptedException) { }
+            exited.countDown()
+        }
         try {
-            // waitFor(timeout) returns the moment the process exits, so polling adds no latency.
             while (true) {
-                if (process.waitFor(100, TimeUnit.MILLISECONDS)) { finished = true; break }
+                if (exited.await(100, TimeUnit.MILLISECONDS)) { finished = true; break }
                 if (isCancelled()) { cancelled = true; break }
                 if (System.nanoTime() >= deadline) break
                 currentCoroutineContext().ensureActive()
@@ -248,6 +280,7 @@ object NativeGit {
             stdout = out,
             stderr = err,
             millis = (System.nanoTime() - started) / 1_000_000,
+            runMillis = (System.nanoTime() - procStart) / 1_000_000,
             timedOut = !finished && !cancelled,
             cancelled = cancelled,
         )

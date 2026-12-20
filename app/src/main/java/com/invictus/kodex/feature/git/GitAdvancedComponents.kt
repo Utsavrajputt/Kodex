@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,6 +117,90 @@ fun GitFieldsDialog(
         },
     )
 }
+
+/**
+ * Add/edit remote. For *add* the name is an editable dropdown: type any name or pick a [suggestions] entry from the
+ * arrow. When the repo is a fork, [forkUrl] (the parent repo) arrives from a background lookup and fills in
+ * name `upstream` + the parent URL, unless the user already started typing. Picking `upstream` by hand fills the URL too.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GitRemoteEditorDialog(
+    title: String,
+    isAdd: Boolean,
+    initialName: String,
+    initialUrl: String,
+    nameHint: String,
+    urlHint: String,
+    suggestions: List<String>,
+    forkUrl: String?,
+    forkLabel: String?,
+    confirmLabel: String,
+    onConfirm: (name: String, url: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var url by remember { mutableStateOf(initialUrl) }
+    var touched by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(forkUrl) {
+        if (isAdd && forkUrl != null && !touched) { name = UPSTREAM; url = forkUrl }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                if (isAdd && suggestions.isNotEmpty()) {
+                    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it; touched = true },
+                            label = { Text(nameHint) },
+                            singleLine = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+                        )
+                        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            suggestions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        name = option; touched = true; expanded = false
+                                        if (option == UPSTREAM && url.isBlank() && forkUrl != null) url = forkUrl
+                                    },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it; touched = true },
+                        label = { Text(nameHint) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it; touched = true },
+                    label = { Text(urlHint) },
+                    singleLine = true,
+                    supportingText = if (isAdd && forkLabel != null && url == forkUrl) {
+                        { Text(stringResource(R.string.git_remote_fork_hint, forkLabel)) }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(name, url) }) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private const val UPSTREAM = "upstream"
 
 /**
  * Add/edit token dialog for Settings > GitHub: host is a closed dropdown (no typos, no need to

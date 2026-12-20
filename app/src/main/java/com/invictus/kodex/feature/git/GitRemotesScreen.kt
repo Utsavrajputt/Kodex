@@ -86,6 +86,7 @@ import java.io.File
 class GitRemotesViewModel(
     private val projectPath: String,
     globalIdentityFile: File,
+    private val credentialStore: com.invictus.kodex.core.security.GitCredentialStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -98,6 +99,9 @@ class GitRemotesViewModel(
     data class UiState(
         val loading: Boolean = true,
         val remotes: List<GitRemoteInfo> = emptyList(),
+        /** Parent repo of a fork (clone URL / "owner/repo"), found while the Add dialog is open; prefilled as `upstream`. */
+        val forkUrl: String? = null,
+        val forkLabel: String? = null,
         val editTarget: String? = null,      // null + showEditor -> add
         val showEditor: Boolean = false,
         val editorName: String = "",
@@ -126,8 +130,46 @@ class GitRemotesViewModel(
         }
     }
 
-    fun openAdd() = _ui.update {
-        it.copy(showEditor = true, editTarget = null, editorName = "", editorUrl = "")
+    fun openAdd() {
+        _ui.update {
+            it.copy(showEditor = true, editTarget = null, editorName = "", editorUrl = "", forkUrl = null, forkLabel = null)
+        }
+        detectFork()
+    }
+
+    private var forkChecked = false
+    private var forkFound: Pair<String, String>? = null // clone URL to "owner/repo"
+
+    /** If the main remote is a GitHub fork whose parent isn't linked yet, offer the parent as `upstream`. */
+    private fun detectFork() {
+        val remotes = _ui.value.remotes
+        if (remotes.any { it.name == "upstream" }) return
+        if (forkChecked) { forkFound?.let(::offerFork); return }
+        val source = (remotes.firstOrNull { it.name == "origin" } ?: remotes.firstOrNull())?.url ?: return
+        val repo = com.invictus.kodex.core.github.GitHubRepoApi.parseRepo(source) ?: return
+        viewModelScope.launch(io) {
+            runCatching {
+                com.invictus.kodex.core.github.GitHubRepoApi.forkParentCloneUrl(
+                    repo.first, repo.second, credentialStore.get("github.com")?.token,
+                )
+            }.onSuccess { url ->
+                forkChecked = true // a failed lookup (offline, rate limit) is retried on the next Add
+                val label = url?.let { u -> com.invictus.kodex.core.github.GitHubRepoApi.parseRepo(u)?.let { "${it.first}/${it.second}" } }
+                if (url != null && label != null) {
+                    forkFound = url to label
+                    offerFork(url to label)
+                }
+            }
+        }
+    }
+
+    private fun offerFork(fork: Pair<String, String>) {
+        val alreadyLinked = _ui.value.remotes.any { r ->
+            com.invictus.kodex.core.github.GitHubRepoApi.parseRepo(r.url)
+                ?.let { "${it.first}/${it.second}".equals(fork.second, ignoreCase = true) } == true
+        }
+        if (alreadyLinked) return
+        _ui.update { if (it.showEditor && it.editTarget == null) it.copy(forkUrl = fork.first, forkLabel = fork.second) else it }
     }
 
     fun openEdit(remote: GitRemoteInfo) = _ui.update {
@@ -203,7 +245,7 @@ class GitRemotesViewModel(
         fun factory(projectPath: String) = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as KodexApp
-                GitRemotesViewModel(projectPath, app.container.gitGlobalIdentityFile)
+                GitRemotesViewModel(projectPath, app.container.gitGlobalIdentityFile, app.container.gitCredentialStore)
             }
         }
     }
@@ -305,18 +347,23 @@ fun GitRemotesScreen(
     }
 
     if (ui.showEditor) {
-        GitFieldsDialog(
+        val used = ui.remotes.map { it.name }.toSet()
+        GitRemoteEditorDialog(
             title = stringResource(
                 if (ui.editTarget == null) R.string.git_remote_add else R.string.git_remote_edit,
             ),
-            fields = listOf(
-                stringResource(R.string.git_remote_name_hint) to ui.editorName,
-                stringResource(R.string.git_remote_url_hint) to ui.editorUrl,
-            ),
+            isAdd = ui.editTarget == null,
+            initialName = ui.editorName,
+            initialUrl = ui.editorUrl,
+            nameHint = stringResource(R.string.git_remote_name_hint),
+            urlHint = stringResource(R.string.git_remote_url_hint),
+            suggestions = listOf("upstream", "origin", "backup", "mirror").filter { it !in used },
+            forkUrl = ui.forkUrl,
+            forkLabel = ui.forkLabel,
             confirmLabel = stringResource(R.string.action_save),
-            onConfirm = { v, _ ->
-                vm.onEditorName(v[0])
-                vm.onEditorUrl(v[1])
+            onConfirm = { name, url ->
+                vm.onEditorName(name)
+                vm.onEditorUrl(url)
                 vm.saveEditor()
             },
             onDismiss = vm::dismissEditor,

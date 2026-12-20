@@ -25,6 +25,26 @@ object GitHubRepoApi {
     }.getOrNull()
 
     /**
+     * Clone URL of the repo [owner]/[repo] was forked from (GitHub's "forked from"), or null when it is not a fork.
+     * Works without a token for public repos (60 requests/hour); a token raises the limit and covers private ones.
+     * Throws [IOException] when the lookup itself fails, so callers can tell "not a fork" from "couldn't check".
+     */
+    @Throws(IOException::class)
+    suspend fun forkParentCloneUrl(owner: String, repo: String, token: String?): String? = withContext(Dispatchers.IO) {
+        val builder = Request.Builder()
+            .url("https://api.github.com/repos/$owner/$repo")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+        if (!token.isNullOrBlank()) builder.header("Authorization", "Bearer $token")
+        client.newCall(builder.build()).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("GitHub ${resp.code}")
+            val j = JSONObject(resp.body?.string().orEmpty())
+            if (!j.optBoolean("fork")) return@use null
+            j.optJSONObject("parent")?.optString("clone_url")?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    /**
      * PATCH /repos/{owner}/{repo} { "default_branch": branch }. Needs a token that may administer the
      * repo (classic: `repo` scope; fine-grained: Administration = write). Throws [IOException] with
      * GitHub's own message on failure.

@@ -44,6 +44,7 @@
     <string name="git_remote_delete_confirm">Remote \'%1$s\' हटाएँ?</string>
     <string name="git_remote_name_hint">Remote का नाम</string>
     <string name="git_remote_url_hint">Remote URL (https)</string>
+    <string name="git_remote_fork_hint">Fork मिला: %1$s को upstream के रूप में जोड़ रहे हैं</string>
     <string name="git_remotes_empty">कोई remote configure नहीं।</string>
     <string name="git_paste">पेस्ट</string>
     <string name="git_diff_edit_file">फ़ाइल edit करें / diff देखें</string>

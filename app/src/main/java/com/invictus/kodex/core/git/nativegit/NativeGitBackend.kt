@@ -66,6 +66,7 @@ class NativeGitBackend(private val workTree: File) {
         if (failures.get() >= MAX_FAILURES) return null
         // Hooks stay off like JGit's checkout/add/reset (git would run post-checkout etc. from .git/hooks).
         val out = NativeGit.run(ctx, globalArgs(hooksOff, config) + args, workTree, env, timeoutMs = timeoutMs)
+        logTiming(op, out)
         if (!out.ok) {
             if (out.exitCode == 128 && "does not have any commits yet" in out.stderr) return null
             if (out.exitCode in refusalExits && !out.timedOut) {
@@ -85,6 +86,15 @@ class NativeGitBackend(private val workTree: File) {
         }
         failures.set(0)
         return value
+    }
+
+    /**
+     * One Git-logs line per native call: `total` = whole call, `wait` = our own setup/teardown around git,
+     * `run` = the git process itself. If total is high but run is low, the delay is not git.
+     */
+    private fun logTiming(op: String, out: NativeGit.Output) {
+        if (out.exitCode == 126 || out.exitCode == 127) return
+        GitLog.record("native $op", out.ok, out.millis, (out.millis - out.runMillis).coerceAtLeast(0), "native", workTree.path, null, null)
     }
 
     private fun globalArgs(hooksOff: Boolean, config: List<String>): List<String> = buildList {
@@ -113,6 +123,7 @@ class NativeGitBackend(private val workTree: File) {
         val ctx = NativeGit.contextIfUsable() ?: return null
         if (failures.get() >= MAX_FAILURES) return null
         val out = NativeGit.run(ctx, globalArgs(hooksOff, config) + args, workTree, env, timeoutMs, onStderr, isCancelled)
+        logTiming(op, out)
         if (out.exitCode == 126 || out.exitCode == 127) {
             fail(op, "launch failed (exit ${out.exitCode}): ${out.stderr.trim().take(200)}", out)
             return null

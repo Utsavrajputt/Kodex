@@ -699,6 +699,7 @@
     <string name="git_remote_delete_confirm">Remove remote \'%1$s\'?</string>
     <string name="git_remote_name_hint">Remote name</string>
     <string name="git_remote_url_hint">Remote URL (https)</string>
+    <string name="git_remote_fork_hint">Fork detected: linking %1$s as upstream</string>
     <string name="git_remotes_empty">No remotes configured.</string>
     <string name="git_paste">Paste</string>
     <string name="git_diff_edit_file">Edit file / view diff</string>
