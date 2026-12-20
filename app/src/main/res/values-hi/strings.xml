@@ -4,6 +4,8 @@
     <string name="git_branches_title">ब्रांचें</string>
     <string name="git_branch_create">नई ब्रांच</string>
     <string name="git_branch_name_hint">ब्रांच का नाम</string>
+    <string name="git_branch_name_exists">इस नाम की ब्रांच पहले से मौजूद है</string>
+    <string name="git_branch_name_invalid">स्पेस या ~ ^ : ? * [ .. जैसे विशेष अक्षर नहीं चलेंगे</string>
     <string name="git_branch_checkout">चेकआउट</string>
     <string name="git_branch_rename">नाम बदलें</string>
     <string name="git_branch_rename_hint">नया नाम</string>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -77,6 +78,14 @@ import com.invictus.kodex.core.git.model.GitErrorDetails
 import com.invictus.kodex.core.git.model.GitErrorKind
 import com.invictus.kodex.core.git.model.GitRemoteInfo
 import com.invictus.kodex.core.security.GitCredentialStore
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Switch
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import com.invictus.kodex.ui.icons.XIcons
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -1050,6 +1059,17 @@ private fun BranchCard(
     }
 }
 
+/** Why a typed branch name can't be used, or null when it's fine. Only rules git itself always rejects. */
+private fun branchNameProblem(raw: String, taken: Set<String>): Int? {
+    val n = raw.trim()
+    if (n.isEmpty()) return null
+    if (n in taken) return R.string.git_branch_name_exists
+    val bad = n.any { it.isWhitespace() || it in "~^:?*[\\" || it.code < 0x20 } ||
+        ".." in n || "@{" in n || "//" in n ||
+        n.startsWith("-") || n.startsWith("/") || n.endsWith("/") || n.endsWith(".") || n.endsWith(".lock")
+    return if (bad) R.string.git_branch_name_invalid else null
+}
+
 /** New branch: name + where it starts from (current HEAD, or a branch of a chosen remote). */
 @Composable
 private fun BranchCreateDialog(
@@ -1063,84 +1083,163 @@ private fun BranchCreateDialog(
     var checkout by remember { mutableStateOf(true) }
     var baseMenu by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     val remote = ui.createRemote
     val remoteBranches = remember(remote, ui.remoteBranches) {
         if (remote == null) emptyList() else ui.remoteBranches.filter { it.startsWith("$remote/") }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.git_branch_create)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val taken = remember(ui.branches) { ui.branches.filter { !it.isRemote }.map { it.name }.toSet() }
+    val problem = branchNameProblem(name, taken)
+    val canCreate = name.isNotBlank() && problem == null && (remote == null || ui.createBase != null)
+
+    // Hide the keyboard before the dialog goes away, otherwise it can stay up on the screen behind.
+    fun close(action: () -> Unit) {
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        action()
+    }
+    fun submit() {
+        if (canCreate) close { onConfirm(name, checkout) }
+    }
+
+    Dialog(onDismissRequest = { close(onDismiss) }) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            XIcons.Branch,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.git_branch_create),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.git_branch_name_hint)) },
                     singleLine = true,
+                    isError = problem != null,
+                    supportingText = problem?.let { { Text(stringResource(it)) } },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
-                Text(
-                    stringResource(R.string.git_branch_create_from),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = remote == null,
-                        onClick = { onRemoteChange(null) },
-                        label = { Text(stringResource(R.string.git_branch_from_head)) },
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.git_branch_create_from),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    ui.remotes.forEach { r ->
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         FilterChip(
-                            selected = remote == r.name,
-                            onClick = { onRemoteChange(r.name) },
-                            label = { Text(r.name) },
+                            selected = remote == null,
+                            onClick = { onRemoteChange(null) },
+                            label = { Text(stringResource(R.string.git_branch_from_head)) },
                         )
-                    }
-                }
-                if (remote != null) {
-                    Box {
-                        OutlinedButton(
-                            onClick = { baseMenu = true },
-                            enabled = remoteBranches.isNotEmpty(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                ui.createBase ?: stringResource(R.string.git_branch_from_none),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
+                        ui.remotes.forEach { r ->
+                            FilterChip(
+                                selected = remote == r.name,
+                                onClick = { onRemoteChange(r.name) },
+                                label = { Text(r.name) },
                             )
-                            Icon(XIcons.KeyboardArrowDown, contentDescription = null)
                         }
-                        DropdownMenu(expanded = baseMenu, onDismissRequest = { baseMenu = false }) {
-                            remoteBranches.forEach { ref ->
-                                DropdownMenuItem(
-                                    text = { Text(ref) },
-                                    onClick = { baseMenu = false; onBaseChange(ref) },
+                    }
+                    if (remote != null) {
+                        Box {
+                            OutlinedButton(
+                                onClick = { baseMenu = true },
+                                enabled = remoteBranches.isNotEmpty(),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    ui.createBase ?: stringResource(R.string.git_branch_from_none),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
                                 )
+                                Icon(XIcons.KeyboardArrowDown, contentDescription = null)
+                            }
+                            DropdownMenu(expanded = baseMenu, onDismissRequest = { baseMenu = false }) {
+                                remoteBranches.forEach { ref ->
+                                    DropdownMenuItem(
+                                        text = { Text(ref) },
+                                        onClick = { baseMenu = false; onBaseChange(ref) },
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = checkout, onCheckedChange = { checkout = it })
-                    Text(stringResource(R.string.git_branch_checkout))
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { checkout = !checkout },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.git_branch_checkout),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = checkout, onCheckedChange = { checkout = it })
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { close(onDismiss) }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Button(onClick = { submit() }, enabled = canCreate) {
+                        Text(stringResource(R.string.git_branch_create))
+                    }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name, checkout) },
-                enabled = name.isNotBlank() && (remote == null || ui.createBase != null),
-            ) { Text(stringResource(R.string.git_branch_create)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+        }
+    }
 }

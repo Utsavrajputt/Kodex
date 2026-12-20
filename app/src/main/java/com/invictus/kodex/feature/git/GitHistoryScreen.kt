@@ -69,6 +69,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.invictus.kodex.R
 import com.invictus.kodex.KodexApp
 import com.invictus.kodex.core.git.GitResult
@@ -395,13 +397,26 @@ fun GitHistoryScreen(projectPath: String, filePath: String? = null, onBack: () -
     val clipboard = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val hashCopiedMsg = stringResource(R.string.git_history_hash_copied)
-    val rows = remember(ui.commits, ui.mode) { buildRows(ui.commits, ui.mode == GitLogSearchMode.AUTHOR) }
+    // Author chip: pick one author to see only their commits; "All" keeps the grouped view.
+    val authors = remember(ui.commits) { ui.commits.groupingBy { it.author }.eachCount().entries.map { it.key to it.value } }
+    var pickedAuthor by remember { mutableStateOf<String?>(null) }
+    val activeAuthor = pickedAuthor?.takeIf { name ->
+        ui.mode == GitLogSearchMode.AUTHOR && authors.any { it.first == name }
+    }
+    val rows = remember(ui.commits, ui.mode, activeAuthor) {
+        if (activeAuthor != null) {
+            ui.commits.filter { it.author == activeAuthor }.map { HistoryRow.Item(it) }
+        } else {
+            buildRows(ui.commits, ui.mode == GitLogSearchMode.AUTHOR)
+        }
+    }
     var menuFor by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
     // List replaced (reload / search / chip change): LazyColumn would otherwise keep anchoring to the
     // previously visible commit key and land mid-list. Always start from the newest commit.
     LaunchedEffect(ui.scrollToTopTick) { listState.scrollToItem(0) }
+    LaunchedEffect(activeAuthor) { listState.scrollToItem(0) }
 
     LaunchedEffect(Unit) {
         vm.messages.collect { msg -> msg?.let { snackbar.showSnackbar(it); vm.messageHandled() } }
@@ -470,6 +485,48 @@ fun GitHistoryScreen(projectPath: String, filePath: String? = null, onBack: () -
                             },
                             modifier = Modifier.padding(end = 6.dp),
                         )
+                    }
+                }
+                if (ui.mode == GitLogSearchMode.AUTHOR && authors.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = activeAuthor == null,
+                            onClick = { pickedAuthor = null },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.git_history_author_group,
+                                        stringResource(R.string.git_branch_filter_all),
+                                        ui.commits.size,
+                                    ),
+                                )
+                            },
+                        )
+                        authors.forEach { (author, count) ->
+                            val selected = activeAuthor == author
+                            FilterChip(
+                                selected = selected,
+                                onClick = { pickedAuthor = if (selected) null else author },
+                                leadingIcon = if (selected) {
+                                    { Icon(XIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                } else {
+                                    null
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(R.string.git_history_author_group, author, count),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
                 LazyColumn(Modifier.fillMaxSize(), state = listState) {

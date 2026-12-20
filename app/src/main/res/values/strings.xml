@@ -502,6 +502,8 @@
     <string name="git_branch_copy_name">Copy name</string>
     <string name="git_branch_name_copied">Branch name copied</string>
     <string name="git_branch_name_hint">Branch name</string>
+    <string name="git_branch_name_exists">A branch with this name already exists</string>
+    <string name="git_branch_name_invalid">No spaces or special characters like ~ ^ : ? * [ ..</string>
     <string name="git_branch_checkout">Checkout</string>
     <string name="git_branch_rename">Rename</string>
     <string name="git_branch_rename_hint">New name</string>
