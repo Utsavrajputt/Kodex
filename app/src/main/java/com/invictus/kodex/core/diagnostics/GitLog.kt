@@ -38,7 +38,25 @@ object GitLog {
     var enabled: Boolean = DEFAULT_ENABLED
         private set
 
-    data class Entry(val raw: String, val ok: Boolean, val totalMs: Long)
+    enum class Status { OK, FAIL, CONFLICT }
+
+    /** One parsed line; [raw] is the line as stored (used for copy / share). Missing fields are empty / 0. */
+    data class Entry(
+        val raw: String,
+        val ok: Boolean,
+        val totalMs: Long,
+        val status: Status = if (ok) Status.OK else Status.FAIL,
+        val time: String = "",
+        val op: String = "",
+        val waitMs: Long = 0L,
+        val runMs: Long = 0L,
+        val trigger: String = "",
+        val branch: String = "",
+        val repo: String = "",
+        val error: String = "",
+    ) {
+        val isNative: Boolean get() = op.startsWith("native")
+    }
 
     /** Call once from [android.app.Application.onCreate]. */
     fun init(context: Context) {
@@ -64,6 +82,8 @@ object GitLog {
         repo: String,
         branch: String?,
         error: Throwable?,
+        /** The command stopped on merge conflicts: a normal outcome the app handles, not a failure. */
+        conflict: Boolean = false,
     ) {
         if (!enabled) return
         val ctx = appContext ?: return
@@ -71,7 +91,7 @@ object GitLog {
             synchronized(lock) {
                 val line = buildString {
                     append(stamp.format(Date()))
-                    append(" | ").append(if (ok) "OK" else "FAIL")
+                    append(" | ").append(if (conflict) "CONFLICT" else if (ok) "OK" else "FAIL")
                     append(" | ").append(op)
                     append(" | total=").append(totalMs).append("ms")
                     append(" wait=").append(waitMs).append("ms")
@@ -96,13 +116,37 @@ object GitLog {
         }
         lines.asReversed()
             .filter { it.isNotBlank() }
-            .map { raw ->
-                Entry(
-                    raw = raw,
-                    ok = !raw.contains(" | FAIL | "),
-                    totalMs = totalRegex.find(raw)?.groupValues?.get(1)?.toLongOrNull() ?: 0L,
-                )
-            }
+            .map { parseLine(it) }
+    }
+
+    private val waitRegex = Regex("wait=(\\d+)ms")
+    private val runRegex = Regex("run=(\\d+)ms")
+
+    private fun parseLine(raw: String): Entry {
+        // time | STATUS | op | total=..ms wait=..ms run=..ms | trigger=.. | branch=.. | repo [| error=..]
+        val parts = raw.split(" | ")
+        val status = when (parts.getOrNull(1)) {
+            "FAIL" -> Status.FAIL
+            "CONFLICT" -> Status.CONFLICT
+            else -> Status.OK
+        }
+        fun field(prefix: String) = parts.drop(4).firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix).orEmpty()
+        val timing = parts.getOrNull(3).orEmpty()
+        val errorIdx = parts.indexOfFirst { it.startsWith("error=") }
+        return Entry(
+            raw = raw,
+            ok = status != Status.FAIL,
+            totalMs = totalRegex.find(raw)?.groupValues?.get(1)?.toLongOrNull() ?: 0L,
+            status = status,
+            time = parts.getOrNull(0).orEmpty(),
+            op = parts.getOrNull(2).orEmpty(),
+            waitMs = waitRegex.find(timing)?.groupValues?.get(1)?.toLongOrNull() ?: 0L,
+            runMs = runRegex.find(timing)?.groupValues?.get(1)?.toLongOrNull() ?: 0L,
+            trigger = field("trigger="),
+            branch = field("branch="),
+            repo = parts.getOrNull(6).orEmpty().takeUnless { it.startsWith("error=") }.orEmpty(),
+            error = if (errorIdx >= 0) parts.drop(errorIdx).joinToString(" | ").removePrefix("error=") else "",
+        )
     }
 
     /** Newest first, capped so it stays comfortably under Binder/clipboard size limits. */

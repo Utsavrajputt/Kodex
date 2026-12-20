@@ -116,6 +116,44 @@ internal fun GitMergeDialogs(state: GitViewModel.UiState, onEvent: (GitEvent) ->
         )
     }
 
+    state.markResolvedWarn?.let { warn ->
+        AlertDialog(
+            onDismissRequest = { onEvent(GitEvent.DismissMarkResolvedWarning) },
+            title = { Text(stringResource(R.string.git_markers_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.git_markers_message))
+                    warn.withMarkers.take(5).forEach { path ->
+                        Text(
+                            path,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (warn.withMarkers.size > 5) {
+                        Text(
+                            stringResource(R.string.git_markers_more, warn.withMarkers.size - 5),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onEvent(GitEvent.ConfirmMarkResolved) }) {
+                    Text(stringResource(R.string.git_markers_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(GitEvent.DismissMarkResolvedWarning) }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     state.conflictPreview?.let { preview ->
         AlertDialog(
             onDismissRequest = { onEvent(GitEvent.DismissConflictPreview) },

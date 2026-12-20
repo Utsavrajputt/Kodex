@@ -107,6 +107,9 @@ class GitViewModel(
         val content: String,
     )
 
+    /** [paths] were to be marked resolved; [withMarkers] of them still contain conflict marker lines. */
+    data class MarkResolvedWarn(val paths: List<String>, val withMarkers: List<String>)
+
     /** A reset (mode + target) waiting on the "this discards changes" confirmation. */
     data class PendingReset(val ref: String, val label: String, val mode: GitResetMode)
 
@@ -139,6 +142,8 @@ class GitViewModel(
         val completeMergeMessage: String = "",
         val completingMerge: Boolean = false,
         val conflictPreview: ConflictPreviewState? = null,
+        /** "Mark resolved" blocked by a warning: some of the files still contain conflict markers. */
+        val markResolvedWarn: MarkResolvedWarn? = null,
         /** Long-press "Discard changes" confirmation, pending [GitEvent.ConfirmDiscard]. */
         val discardConfirm: DiscardConfirmState? = null,
         /** Pasted `git rm` waiting for the "delete these files?" confirmation. */
@@ -316,6 +321,11 @@ class GitViewModel(
             is GitEvent.ResolveConflict -> resolveConflict(event.path, event.side)
             is GitEvent.MarkResolved -> markResolved(event.path)
             GitEvent.MarkAllResolved -> markAllResolved()
+            GitEvent.ConfirmMarkResolved -> _uiState.value.markResolvedWarn?.let { warn ->
+                _uiState.update { it.copy(markResolvedWarn = null) }
+                resolvePaths(warn.paths, null)
+            }
+            GitEvent.DismissMarkResolvedWarning -> _uiState.update { it.copy(markResolvedWarn = null) }
             is GitEvent.PreviewConflictSide -> previewConflictSide(event.path, event.side)
             GitEvent.DismissConflictPreview ->
                 _uiState.update { it.copy(conflictPreview = null) }
@@ -1066,13 +1076,34 @@ class GitViewModel(
 
     private fun resolveConflict(path: String, side: GitConflictSide) = resolvePaths(listOf(path), side)
 
-    private fun markResolved(path: String) = resolvePaths(listOf(path), null)
+    private fun markResolved(path: String) = resolveUnlessMarkers(listOf(path))
 
     private fun markAllResolved() {
         val paths = _uiState.value.status?.conflicts
             ?.map { it.repoRelativePath }?.distinct().orEmpty()
         if (paths.isEmpty()) return
-        resolvePaths(paths, null)
+        resolveUnlessMarkers(paths)
+    }
+
+    /**
+     * Staging a file that still has <<<<<<< / ======= / >>>>>>> lines would commit the markers, so
+     * those files raise a warning first; the person can still go ahead from the dialog.
+     */
+    private fun resolveUnlessMarkers(paths: List<String>) {
+        viewModelScope.launch(io) {
+            val withMarkers = paths.filter { p ->
+                runCatching {
+                    val f = File(projectPath, p)
+                    f.isFile && f.length() < MARKER_SCAN_MAX_BYTES &&
+                        com.invictus.kodex.core.git.ConflictParser.hasConflicts(f.readText())
+                }.getOrDefault(false)
+            }
+            if (withMarkers.isEmpty()) {
+                resolvePaths(paths, null)
+            } else {
+                _uiState.update { it.copy(markResolvedWarn = MarkResolvedWarn(paths, withMarkers)) }
+            }
+        }
     }
 
     /** One batched index rewrite + path-filtered status; progress dialog while it runs. */
@@ -1436,6 +1467,7 @@ class GitViewModel(
         private const val DEFAULT_USERNAME = "x-access-token"
         private const val EXTERNAL_CHANGE_DEBOUNCE_MS = 400L
         private const val PASSIVE_REFRESH_MIN_MS = 5_000L
+        private const val MARKER_SCAN_MAX_BYTES = 512 * 1024L
 
         private val statusPatches =
             kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, GitStatusPatch>>(extraBufferCapacity = 16)

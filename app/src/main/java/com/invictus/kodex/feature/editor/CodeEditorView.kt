@@ -4,6 +4,8 @@ import android.graphics.Typeface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -26,6 +28,13 @@ import kotlinx.coroutines.flow.SharedFlow
 /** Lets the top bar reach the live editor for undo/redo without owning the view. */
 class EditorHandle {
     var editor: CodeEditor? = null
+
+    /**
+     * Bumped whenever a file's text is loaded into the view. [editor] and its text are plain fields (not
+     * Compose state), so anything derived from them on screen (e.g. the merge-conflict bar) reads this to
+     * be re-evaluated once the text is actually there, instead of only after the first edit.
+     */
+    var loadTick by mutableIntStateOf(0)
 }
 
 /**
@@ -170,6 +179,8 @@ fun CodeEditorView(
                     if (event.action != ContentChangeEvent.ACTION_SET_NEW_TEXT) {
                         currentOnEdited()
                         diagTick.intValue++
+                    } else {
+                        handle.loadTick++
                     }
                     // Deferred so canUndo()/canRedo() are read after the undo stack has been updated.
                     post { currentOnHistory() }
@@ -204,6 +215,8 @@ fun CodeEditorView(
 
                 handle.editor = this
                 editorHolder[0] = this
+                // Text was set above, before the listener existed: announce the initial load once laid out.
+                post { handle.loadTick++ }
                 post { currentOnHistory() }
             }
         },

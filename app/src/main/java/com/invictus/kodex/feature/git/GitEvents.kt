@@ -60,6 +60,9 @@ sealed interface GitEvent {
     data class MarkResolved(val path: String) : GitEvent
     /** Stage every conflicted file as-is (keeps whatever the person edited). */
     data object MarkAllResolved : GitEvent
+    /** Stage the files that still hold conflict markers anyway (after the warning dialog). */
+    data object ConfirmMarkResolved : GitEvent
+    data object DismissMarkResolvedWarning : GitEvent
     data class PreviewConflictSide(val path: String, val side: GitConflictSide) : GitEvent
     data object DismissConflictPreview : GitEvent
     data object AbortMerge : GitEvent

@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -22,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,7 +66,7 @@ internal fun ConflictBlocksBar(
                 jumpToBlock(handle.editor, blocks[current])
             }) { Text("‹") }
             Text(
-                "${'$'}{current + 1}/${'$'}{blocks.size}",
+                "${current + 1}/${blocks.size}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
@@ -144,8 +141,6 @@ private fun ConflictBlockSheet(
     onApply: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var result by rememberSaveable { mutableStateOf(block.replacement(ConflictParser.Choice.BOTH)) }
     val onChoice = { choice: ConflictParser.Choice -> onApply(block.replacement(choice)) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -183,51 +178,21 @@ private fun ConflictBlockSheet(
                 maxLines = 8,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (editing) {
-                Text(
-                    stringResource(R.string.conflict_result_label),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                OutlinedTextField(
-                    value = result,
-                    onValueChange = { result = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    minLines = 3,
-                    maxLines = 12,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { result = block.replacement(ConflictParser.Choice.OURS) }, label = { Text(stringResource(R.string.git_conflict_ours)) })
-                    AssistChip(onClick = { result = block.replacement(ConflictParser.Choice.THEIRS) }, label = { Text(stringResource(R.string.git_conflict_theirs)) })
-                    AssistChip(onClick = { result = block.replacement(ConflictParser.Choice.BOTH) }, label = { Text(stringResource(R.string.conflict_accept_both)) })
+            FlowRow(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = { onChoice(ConflictParser.Choice.OURS) }) {
+                    Text(stringResource(R.string.conflict_accept_ours))
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(onClick = { onApply(result) }) { Text(stringResource(R.string.conflict_apply)) }
-                    TextButton(onClick = { editing = false }) { Text(stringResource(R.string.conflict_back)) }
+                Button(onClick = { onChoice(ConflictParser.Choice.THEIRS) }) {
+                    Text(stringResource(R.string.conflict_accept_theirs))
                 }
-            } else {
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(onClick = { onChoice(ConflictParser.Choice.OURS) }) {
-                        Text(stringResource(R.string.conflict_accept_ours))
-                    }
-                    Button(onClick = { onChoice(ConflictParser.Choice.THEIRS) }) {
-                        Text(stringResource(R.string.conflict_accept_theirs))
-                    }
-                    TextButton(onClick = { onChoice(ConflictParser.Choice.BOTH) }) {
-                        Text(stringResource(R.string.conflict_accept_both))
-                    }
-                    TextButton(onClick = { editing = true }) {
-                        Text(stringResource(R.string.conflict_edit))
-                    }
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
+                TextButton(onClick = { onChoice(ConflictParser.Choice.BOTH) }) {
+                    Text(stringResource(R.string.conflict_accept_both))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         }

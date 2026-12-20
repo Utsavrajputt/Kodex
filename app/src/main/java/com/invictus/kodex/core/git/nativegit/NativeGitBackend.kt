@@ -99,7 +99,17 @@ class NativeGitBackend(private val workTree: File) {
      */
     private fun logTiming(op: String, out: NativeGit.Output) {
         if (out.exitCode == 126 || out.exitCode == 127) return
-        GitLog.record("native $op", out.ok, out.millis, (out.millis - out.runMillis).coerceAtLeast(0), "native", workTree.path, null, null)
+        GitLog.record(
+            "native $op", out.ok, out.millis, (out.millis - out.runMillis).coerceAtLeast(0), "native", workTree.path, null, null,
+            conflict = isConflictStop(out),
+        )
+    }
+
+    /** Non-zero exit because the merge / rebase / pick / stash-apply stopped on conflicts (an expected outcome). */
+    private fun isConflictStop(out: NativeGit.Output): Boolean {
+        if (out.ok || out.timedOut || out.cancelled) return false
+        val text = out.stdout + out.stderr
+        return "CONFLICT (" in text || "Automatic merge failed" in text || "could not apply" in text
     }
 
     private fun globalArgs(hooksOff: Boolean, config: List<String>): List<String> = buildList {

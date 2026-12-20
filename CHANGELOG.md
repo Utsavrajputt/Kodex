@@ -10,6 +10,63 @@ pick the matching section as the GitHub Release notes.
 
 ## [Unreleased]
 
+**Native git, faster and clearer.** Git now runs on a real bundled `git` binary for almost everything — status, diffs, commits, merges, rebases, stash and HTTPS fetch / pull / push / clone — with JGit kept as an automatic fallback. Alongside it: a redesigned Git logs screen, a smarter *Add remote*, a History author filter and several editor and dialog fixes.
+
+### ✨ Highlights
+- ⚡ **Native git** — a bundled git 2.47.1 (arm64) does the heavy lifting. Same screens, same results, noticeably faster on big repositories. If it can't start (or the native edition is off), Kodex silently uses JGit as before.
+- 🔗 **Smarter *Add remote*** — pick `upstream`, `origin`, `backup` or `mirror` from a drop-down, or type any name. A GitHub fork pre-fills its parent as `upstream`.
+- 📜 **Git logs, redesigned** — one card per operation with status, duration bar, filters and a summary. Merge conflicts show as *Conflict*, not as failures.
+- 👤 **History by author** — choose an author chip to see only that person's commits.
+- 🔀 **Safer conflict resolution** — the *Resolve* bar now appears the moment a conflicted file opens, and *Mark resolved* warns if conflict markers are still in the file.
+
+### ✨ Added
+
+#### 🌿 Git
+- ⚡ **Native git operations** — status, log, tags, stage-all / unstage-all, branch switch and ahead/behind counts, plus (new in this release) file and commit diffs, commit and amend, reset (soft / mixed / hard), discard, merge, rebase (continue / skip / abort), cherry-pick, stash (push / list / apply / drop), fetch, pull and push, and HTTPS clone. Progress, cancel and error messages are the same as with JGit.
+- 🔐 **Same identity, same safety** — author and committer come from the same settings as JGit. Git hooks are not run. Your token is handed to git through its environment and never appears on a command line or in logs.
+- 🚀 **Push / pull behave as before** — *Force push* uses force-with-lease (so it refuses if someone else pushed in the meantime), and *Pull* fetches with prune, then merges (or rebases).
+- 🛟 **Automatic JGit fallback** — Kodex only falls back when git itself can't be launched. Once a push, pull, merge or rebase has actually started, errors are reported instead of being retried halfway.
+- 🔗 **Remote name drop-down** in *Add remote*: editable, with `upstream`, `origin`, `backup` and `mirror` (names already in use are left out). Choosing `upstream` fills its URL from a detected fork parent.
+- 🍴 **Fork detection** — for a GitHub fork, *Add remote* offers the direct parent repository as `upstream` automatically (skipped if it is already linked).
+- 👤 **Author filter in History** — in *Author* mode, an *All* chip plus one chip per author with commit counts. Pick one to see only their commits; tap it again, or *All*, to go back to the grouped view.
+- ⚠️ **Marker warning before staging a conflict** — *Mark resolved* and *Mark all resolved* list files that still contain `<<<<<<<` / `=======` / `>>>>>>>` lines, with a *Mark resolved anyway* option.
+
+#### 📜 Git logs
+- 🗂️ **Cards instead of text lines** — status badge, operation, duration, and a bar scaled to the slowest visible entry. Tap a card for lock wait, run time, trigger, branch, repository and the full error.
+- 🔎 **Filters and summary** — All, Failed, Conflicts, Slow (1 s or more), Native and JGit, plus the number of operations, failures, slowest and average time.
+- ⏱️ **Per-call timing for native git** — every call is logged as `native <op>` with total, lock-wait and run time.
+- 📋 **Copy a single entry**; *Copy*, *Share* and *Clear* now use the right icons, and *Clear* asks for confirmation.
+- 🟠 **Conflict badge** — a native merge, rebase, cherry-pick or stash-apply that stops on conflicts is shown as *Conflict* (amber). That is a normal outcome, not an error.
+
+### 🔄 Changed
+- 🪟 **Wait dialog** (*Resetting…*, *Merging…*, …) is a compact card with an icon, a live elapsed timer, and a rounded progress bar (with count and % when known).
+- 🌿 **New branch dialog** — cleaner layout, a name check as you type (duplicate names and names git rejects are explained, and *New branch* stays disabled), a *Checkout* switch, and the keyboard's *Done* key creates the branch.
+- 🧩 **Conflict block sheet** — the *Edit…* button is gone; choose *Ours*, *Theirs* or *Both*.
+- 🧰 The Git logs screen now scrolls as one list (test card, recording switch, summary, filters, entries).
+
+### ⚡ Performance
+- 🚀 **Native status** asks git for untracked *folders* instead of every file in them, then lists only those folders' files. On a large repository with no untracked folders this took status from about 5 s to about 0.3 s. The list of files you see is unchanged.
+- ⏲️ **Less overhead per native call** — a call returns as soon as git exits (Android's wait polls every ~100 ms), and the exec directory and config are prepared once instead of per call.
+- 🗂️ **`feature.manyFiles`** is enabled for native git (index v4 and untracked cache), which helps status and add on large working trees.
+
+### 🐞 Fixed
+- ⌨️ **Keyboard stayed open after creating a branch** — it is now hidden when the dialog closes (also on *Cancel* and *Done*).
+- 🔀 **Resolve bar missing on some files** — the merge-conflict bar was only computed after the first edit, so it did not show right after opening a conflicted file. It now updates as soon as the file's text is loaded.
+- 🔢 **Conflict counter showed raw text** — the bar displayed `${current + 1}/${blocks.size}` instead of `1/3`.
+
+### 🛠️ Technical
+- `NativeGitBackend` (per repository session) runs git through one runner (`NativeGit`) and returns "not handled" so the JGit path runs; a half-finished mutation throws instead of falling back.
+- Native rebases are tracked with a marker file in `.git`, so *continue / skip / abort* use native git only for rebases native git started. Merge and cherry-pick state files are shared with JGit.
+- Network operations parse git's `--progress` output for the progress UI and map git errors (auth required, not found, SSL, offline) to the same errors JGit raised.
+- `.gitconfig` for native git pins `index.skipHash = false`: with `feature.manyFiles`, git 2.40+ would otherwise write an index checksum that JGit refuses to read.
+- `GitLog` has a third status, `CONFLICT`, and entries are parsed into fields (operation, wait, run, trigger, branch, repository, error).
+- `EditorHandle.loadTick` is bumped whenever text is loaded into the editor so conflict detection re-reads the file.
+
+### 📝 Notes
+- **Still on JGit (on purpose):** SSH remotes, per-file stage / unstage, creating and deleting branches, per-file conflict resolution, and a detached HEAD. These keep working exactly as before.
+- Native git is the same app behaviour, not a new mode: if you ever suspect it, switching the native edition off returns everything to JGit.
+- The *Conflict* label in Git logs is shown for native git entries; operations that run on JGit keep their previous label.
+
 ## [1.3.0] - 2026-12-05
 
 **Git, Tools, Terminal & languages release.** A full Tools hub (keystore generator, file splitter, image tracer), a much smarter and safer AI that can work with git, a Reflog screen, and Git network actions that keep running when you leave the app.

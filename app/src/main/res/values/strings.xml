@@ -841,6 +841,31 @@
     <string name="git_logs_toggle">Record git logs</string>
     <string name="git_logs_toggle_desc">Saves each git operation with lock wait, run time, trigger and errors</string>
     <string name="git_logs_empty">No git operations logged yet.</string>
+    <string name="git_logs_filter_all">All</string>
+    <string name="git_logs_filter_failed">Failed</string>
+    <string name="git_logs_filter_conflict">Conflicts</string>
+    <string name="git_logs_filter_slow">Slow</string>
+    <string name="git_logs_filter_native">Native</string>
+    <string name="git_logs_filter_jgit">JGit</string>
+    <string name="git_logs_status_ok">OK</string>
+    <string name="git_logs_status_fail">Failed</string>
+    <string name="git_logs_status_conflict">Conflict</string>
+    <string name="git_logs_summary">%1$d ops · %2$d failed · slowest %3$s · avg %4$s</string>
+    <string name="git_logs_no_match">No entries match this filter</string>
+    <string name="git_logs_clear_title">Clear git logs?</string>
+    <string name="git_logs_clear_message">All recorded entries will be deleted.</string>
+    <string name="git_logs_entry_copied">Entry copied</string>
+    <string name="git_markers_title">Conflict markers still in file</string>
+    <string name="git_markers_message">These files still contain conflict marker lines (&lt;&lt;&lt;&lt;&lt;&lt;&lt;, =======, &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Staging them would put the markers into your code.</string>
+    <string name="git_markers_more">+%1$d more</string>
+    <string name="git_markers_confirm">Mark resolved anyway</string>
+    <string name="git_logs_f_total">Total</string>
+    <string name="git_logs_f_wait">Lock wait</string>
+    <string name="git_logs_f_run">Run</string>
+    <string name="git_logs_f_trigger">Trigger</string>
+    <string name="git_logs_f_branch">Branch</string>
+    <string name="git_logs_f_repo">Repository</string>
+    <string name="git_logs_f_error">Error</string>
 
     <!-- M11: search -->
 <string name="search_files_hint">Search files by name…</string>

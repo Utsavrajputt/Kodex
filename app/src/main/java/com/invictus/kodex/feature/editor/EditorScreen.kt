@@ -638,10 +638,12 @@ fun EditorScreen(
             active?.let { tab ->
                 ExternalChangeBanner(tab = tab, onEvent = viewModel::onEvent)
             }
+            // Re-read once a file's text has been loaded into the view (see EditorHandle.loadTick).
+            val loadTick = handle.loadTick
             val activeText = handle.editor?.text
                 ?.takeIf { it.length <= FIND_COUNT_MAX_CHARS } // skip full-text copy on huge files
                 ?.toString()
-            val conflictBlocks = remember(active?.dirty, activePath, activeText) {
+            val conflictBlocks = remember(active?.dirty, activePath, activeText, loadTick) {
                 activeText
                     ?.takeIf { active?.previewType == PreviewType.NONE }
                     ?.let { text ->
