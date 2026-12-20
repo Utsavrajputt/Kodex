@@ -241,72 +241,24 @@ internal fun GitOpProgressDialog(progress: GitViewModel.GitOpProgress) {
     // Quick ops (stage a few files, small commit) finish well inside this window, so they never
     // flash a dialog; only genuinely long ones get one.
     var visible by remember { mutableStateOf(false) }
-    // Seconds since the op started (the dialog itself shows up PROGRESS_DIALOG_DELAY_MS later).
-    var elapsedSec by remember { mutableStateOf((PROGRESS_DIALOG_DELAY_MS / 1000).toInt()) }
     LaunchedEffect(Unit) {
         delay(PROGRESS_DIALOG_DELAY_MS)
         visible = true
-        while (true) {
-            delay(1000)
-            elapsedSec += 1
-        }
     }
     if (!visible) return
     val determinate = progress.total > 0
     val fraction = if (determinate) (progress.done.toFloat() / progress.total).coerceIn(0f, 1f) else 0f
     val animated by animateFloatAsState(fraction, label = "gitOpProgress")
-    Dialog(
+    AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 3.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    Text(
-                        stringResource(progress.titleRes),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "%d:%02d".format(elapsedSec / 60, elapsedSec % 60),
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
+        title = { Text(stringResource(progress.titleRes)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (determinate) {
                     LinearProgressIndicator(
                         progress = { animated },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -322,7 +274,7 @@ internal fun GitOpProgressDialog(progress: GitViewModel.GitOpProgress) {
                         )
                     }
                 } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)))
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
                 Text(
                     stringResource(R.string.git_progress_wait),
@@ -330,8 +282,9 @@ internal fun GitOpProgressDialog(progress: GitViewModel.GitOpProgress) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-    }
+        },
+        confirmButton = {},
+    )
 }
 
 private const val PROGRESS_DIALOG_DELAY_MS = 1500L

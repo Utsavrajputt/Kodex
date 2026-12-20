@@ -134,6 +134,15 @@
 <string name="git_preview_ours_title">Ours: %1$s</string>
 <string name="git_preview_theirs_title">Theirs: %1$s</string>
 <string name="conflict_blocks_count">%1$d merge conflict block(s) in this file</string>
+    <string name="conflict_prev">Previous conflict</string>
+    <string name="conflict_next">Next conflict</string>
+    <string name="conflict_lines_range">Lines %1$d–%2$d</string>
+    <string name="conflict_side_empty">Nothing on this side</string>
+    <string name="conflict_more_lines">+%1$d more lines</string>
+    <plurals name="conflicts_left_label">
+        <item quantity="one">conflict left</item>
+        <item quantity="other">conflicts left</item>
+    </plurals>
 <string name="conflict_resolve">Resolve</string>
 <string name="conflict_block_title">Resolve conflict block</string>
 <string name="conflict_ours_label">Ours — %1$s</string>

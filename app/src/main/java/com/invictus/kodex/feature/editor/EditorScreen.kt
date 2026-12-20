@@ -643,9 +643,12 @@ fun EditorScreen(
             val activeText = handle.editor?.text
                 ?.takeIf { it.length <= FIND_COUNT_MAX_CHARS } // skip full-text copy on huge files
                 ?.toString()
-            val conflictBlocks = remember(active?.dirty, activePath, activeText, loadTick) {
+            // Previewable files (Markdown, HTML, ...) can hold conflict markers too: only skip the check while the
+            // editor itself is hidden (preview-only), not for every file that merely has a preview.
+            val editorVisible = active?.previewType == PreviewType.NONE || active?.previewMode != PreviewMode.PREVIEW
+            val conflictBlocks = remember(active?.dirty, activePath, activeText, loadTick, editorVisible) {
                 activeText
-                    ?.takeIf { active?.previewType == PreviewType.NONE }
+                    ?.takeIf { editorVisible }
                     ?.let { text ->
                         runCatching { com.invictus.kodex.core.git.ConflictParser.parse(text) }
                             .onFailure {
