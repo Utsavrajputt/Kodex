@@ -76,6 +76,7 @@ object NativeGitSpike {
                 log("native  run ${i + 1}: ${r.millis} ms  exit ${r.exitCode}  $n changed paths")
                 if (!r.ok) r.stderr.trim().lines().take(5).forEach { log("        $it") }
             }
+            statusBreakdown(context, repo, log)
             log("--- git log -n 300 on $repo")
             repeat(2) { i ->
                 val r = NativeGit.run(context, listOf("log", "--format=%H", "-n", "300"), repo)
@@ -108,5 +109,47 @@ object NativeGitSpike {
             }
         }
         log("done")
+    }
+
+    /**
+     * Where does `git status` spend its time on this repo? Read-only except that status refreshes the index.
+     * Compare the lines: -uall vs -unormal/-uno shows the cost of untracked folders; the "stat minimal" lines show
+     * whether git re-reads file contents because shared storage reports unstable inode/ctime/uid values.
+     */
+    private suspend fun statusBreakdown(context: Context, repo: File, log: (String) -> Unit) {
+        log("--- status breakdown on $repo")
+        suspend fun timed(label: String, vararg args: String): NativeGit.Output {
+            val r = NativeGit.run(context, args.toList(), repo)
+            val n = r.stdout.lines().count { it.isNotBlank() }
+            log("  $label: ${r.millis} ms (git ${r.runMillis} ms)  exit ${r.exitCode}  $n lines")
+            if (!r.ok) r.stderr.trim().lines().take(3).forEach { log("        $it") }
+            return r
+        }
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val idx = File(repo, ".git/index")
+                if (idx.exists()) {
+                    val bytes = idx.readBytes()
+                    val version = if (bytes.size >= 8) bytes[7].toInt() and 0xff else -1
+                    val untr = String(bytes, Charsets.ISO_8859_1).contains("UNTR")
+                    log("  index: version $version, ${bytes.size / 1024} KB, untracked cache ${if (untr) "present" else "absent"}")
+                }
+            }
+        }
+        timed("tracked files (ls-files)", "ls-files", "-z")
+        timed("untracked files, all (ls-files -o)", "ls-files", "-z", "--others", "--exclude-standard")
+        timed("untracked, folders collapsed", "ls-files", "-z", "--others", "--exclude-standard", "--directory")
+        timed("tracked files changed? (ls-files -m)", "ls-files", "-z", "--modified")
+        val base = listOf("status", "--porcelain=v2", "--branch", "-z", "--no-renames")
+        val minimal = listOf("-c", "core.checkStat=minimal", "-c", "core.trustctime=false")
+        for (i in 1..2) {
+            timed("status -uall            run $i", *(base + "--untracked-files=all").toTypedArray())
+            timed("status -unormal         run $i", *(base + "--untracked-files=normal").toTypedArray())
+            timed("status -uno             run $i", *(base + "--untracked-files=no").toTypedArray())
+            timed("status -uall  stat-min  run $i", *(minimal + base + "--untracked-files=all").toTypedArray())
+            timed("status -uno   stat-min  run $i", *(minimal + base + "--untracked-files=no").toTypedArray())
+        }
+        log("  how to read: -uno slow => tracked files (stat/hash) cost; -uall >> -uno => untracked folders cost;")
+        log("  stat-min much faster than plain => storage reports unstable stat values (the checkStat fix helps).")
     }
 }

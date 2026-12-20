@@ -36,7 +36,12 @@ enum class NativeRebase { FAST_FORWARD, OK, UP_TO_DATE, CONFLICTS, NOTHING_TO_CO
 enum class NativePick { OK, CONFLICTS }
 
 /** Snapshot + status from ONE `git status` call. [snapshot].trackingInfo is null when git reported no upstream. */
-class NativeStatus(val snapshot: GitRepoSnapshot, val status: GitWorkingTreeStatus)
+class NativeStatus(
+    val snapshot: GitRepoSnapshot,
+    val status: GitWorkingTreeStatus,
+    /** Untracked folders `git status` reported collapsed (trailing "/"); [statusFull] expands them to files. */
+    val untrackedDirs: List<String> = emptyList(),
+)
 
 /**
  * Native-git side of one [com.invictus.kodex.core.git.GitSession]. Every method returns null when native git
@@ -157,11 +162,27 @@ class NativeGitBackend(private val workTree: File) {
         mutate("switch", if (create) listOf("switch", "-q", "-c", name) else listOf("switch", "-q", "--no-guess", name))
 
     /** Status writes the refreshed index back (that is what makes run 2 fast), so no GIT_OPTIONAL_LOCKS=0 here. */
-    suspend fun statusFull(): NativeStatus? = call(
-        "status",
-        listOf("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--no-renames"),
-        env = emptyMap(),
-    ) { parse(it) }
+    suspend fun statusFull(): NativeStatus? {
+        // `-unormal` (untracked folders as one entry) lets git's untracked cache skip unchanged folders: measured
+        // 0.3 s instead of 5 s with `-uall` on a repo with no untracked files. Then only the folders it reported are
+        // listed file by file, so the result is the same file list `-uall` gave.
+        val n = call(
+            "status",
+            listOf("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal", "--no-renames"),
+            env = emptyMap(),
+        ) { parse(it) } ?: return null
+        if (n.untrackedDirs.isEmpty()) return n
+        val files = ArrayList<String>()
+        for (chunk in n.untrackedDirs.chunked(100)) {
+            val got = call("untracked-expand", listOf("ls-files", "-z", "--others", "--exclude-standard", "--") + chunk) { raw ->
+                raw.split('\u0000').filter { it.isNotEmpty() }
+            } ?: return null // can't expand: JGit answers the whole status instead of a partial list
+            files += got
+        }
+        val extra = files.distinct().map { GitPathChange(it, GitStageState.NONE, GitWorkingState.UNTRACKED) }
+        val merged = (n.status.changes + extra).sortedBy { it.repoRelativePath }
+        return NativeStatus(n.snapshot, GitWorkingTreeStatus(merged, n.status.hasUnmerged))
+    }
 
     /** `git log` as [GitCommitSummary]s. Empty list for an empty repo. */
     suspend fun log(max: Int, skip: Int, path: String?): List<GitCommitSummary>? {
@@ -569,6 +590,7 @@ class NativeGitBackend(private val workTree: File) {
         val staged = HashMap<String, GitStageState>()
         val unstaged = HashMap<String, GitWorkingState>()
         var conflicts = false
+        val untrackedDirs = ArrayList<String>()
 
         fun apply(xy: String, path: String) {
             if (xy.length < 2) error("bad XY '$xy'")
@@ -618,7 +640,10 @@ class NativeGitBackend(private val workTree: File) {
                     unstaged[p[10]] = GitWorkingState.CONFLICT
                     conflicts = true
                 }
-                '?' -> unstaged[t.substring(2)] = GitWorkingState.UNTRACKED
+                '?' -> {
+                    val path = t.substring(2)
+                    if (path.endsWith("/")) untrackedDirs += path else unstaged[path] = GitWorkingState.UNTRACKED
+                }
                 '!' -> Unit
                 else -> error("unexpected entry '$t'")
             }
@@ -654,7 +679,7 @@ class NativeGitBackend(private val workTree: File) {
             mergeInProgress = File(gitDir, "MERGE_HEAD").exists(),
             rebaseInProgress = File(gitDir, "rebase-merge").exists() || File(gitDir, "rebase-apply/rebasing").exists(),
         )
-        return NativeStatus(snapshot, GitWorkingTreeStatus(changes, hasUnmerged = conflicts))
+        return NativeStatus(snapshot, GitWorkingTreeStatus(changes, hasUnmerged = conflicts), untrackedDirs)
     }
 
     companion object {
