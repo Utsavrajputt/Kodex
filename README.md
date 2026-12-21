@@ -120,23 +120,24 @@ hand your project folder to (optional, off by default, nothing bundled). That is
 </details>
 
 <details>
-<summary><b>🌳 Git (JGit — HTTPS + token)</b></summary>
+<summary><b>🌳 Git (native git + JGit fallback — HTTPS + token)</b></summary>
 
 | Feature | Description |
 |---|---|
+| **Native git** | A bundled git 2.47.1 (arm64) runs status, diffs, commit, merge, rebase, stash and HTTPS fetch / pull / push / clone — same screens, much faster on big repos. JGit is the automatic fallback if git can't start |
 | **Core operations** | Clone with live progress, status, stage/unstage, commit (+ amend), push/pull/fetch, force push (incl. force-with-lease) behind a confirmation |
-| **Branches** | List, create, checkout, delete, rename, quick-switch dropdown — also before the first commit. Switching to a branch on the same commit is instant (no working-tree scan), with a progress dialog for the rest; make a branch the default on GitHub |
+| **Branches** | List (Local / Remote chips with a *New branch* button beside them; no automatic fetch — use Refresh), create, checkout, delete, rename, quick-switch dropdown — also before the first commit. Switching to a branch on the same commit is instant (no working-tree scan), with a progress dialog for the rest; make a branch the default on GitHub |
 | **Rebase** | Rebase onto a branch with continue / skip / abort and conflict resolution |
-| **History** | Log, commit detail, file history, search by message/author/hash |
+| **History** | Log, commit detail, file history, search by message/author/hash, and an author chip filter to see only one person's commits |
 | **Diff** | GitHub-style unified and side-by-side viewer with word highlights, tap-to-open, inline editing, image diff preview |
 | **Merge & cherry-pick** | Fast-forward and normal merge, cherry-pick from history |
-| **Conflicts** | Inline accept ours/theirs/both, abort or complete the merge |
+| **Conflicts** | A *Resolve* bar appears as soon as a conflicted file opens; a sheet shows ours and theirs as code cards with *Accept ours* / *Accept theirs*, *Accept both* and *Cancel* buttons. *Mark resolved* warns if conflict markers are still in the file; abort or complete the merge |
 | **Stash & tags** | Save/list/apply/pop/drop and tag list/create/delete |
 | **Reflog** | Plain-language list of everywhere HEAD has been (commit, amend, checkout, merge, reset…), opened from the Stash screen; tap an entry to **go back to that point** with Soft / Mixed / Hard reset |
 | **Hunk-only edit** | *Edit* in a diff opens just the changed hunks with a little context; the rest of the file is folded and spliced back on save |
 | **Background network ops** | Push, pull and fetch keep running behind a foreground service when you leave the screen or the app — a toast on success, a notification on failure |
 | **Guided onboarding** | Step-by-step wizard: init → identity → remote → first commit → upstream (skippable) |
-| **Multi-remote** | Per-remote token manager; tokens live in an AES/GCM vault backed by the Android Keystore |
+| **Multi-remote** | *Add remote* with a name drop-down (`upstream`, `origin`, `backup`, `mirror`) and automatic `upstream` for GitHub forks; per-remote token manager; tokens live in an AES/GCM vault backed by the Android Keystore |
 | **GitHub settings** | Per-host token and profile management |
 
 Not planned: GPG commit signing, submodules, SSH auth.
@@ -243,7 +244,7 @@ Off by default. Turn it on in **Settings → Workspace → Terminal (Termux)**. 
 | **5 app themes** | Default, Aurora, Catppuccin, Nord and Rose Pine, plus an **AMOLED** true-black toggle |
 | **Editor themes** | Light/dark pairs including One Dark Pro, GitHub, Solarized, Monokai, Ayu, Darcula, VS Code and Kodex |
 | **Settings backup** | Export and import app, editor, GitHub and AI preferences by category (Settings → Advanced) |
-| **Crash & Git logs** | On-device crash log and Git log viewers under Settings → Advanced |
+| **Crash & Git logs** | On-device crash log and Git log viewers under Settings → Advanced; Git logs show one card per operation with status, timing, filters (Failed, Conflicts, Slow, Native, JGit) and a summary |
 | **About** | Version, GitHub and Libraries buttons, Support, GitHub contributors and the AGPL-3.0 license under Settings → About |
 
 </details>
@@ -257,7 +258,7 @@ Off by default. Turn it on in **Settings → Workspace → Terminal (Termux)**. 
 | Language | Kotlin |
 | UI | Jetpack Compose + Material 3, Navigation Compose |
 | Editor | [`io.github.Rosemoe:editor`](https://github.com/Rosemoe/sora-editor) + TextMate grammars |
-| Git | [`org.eclipse.jgit`](https://www.eclipse.org/jgit/) |
+| Git | Bundled native [git](https://git-scm.com/) (arm64) with [`org.eclipse.jgit`](https://www.eclipse.org/jgit/) as fallback |
 | Async | Coroutines + Flow |
 | Networking | OkHttp (GitHub API, AI providers) |
 | Storage | Room (recent projects, pins, search history), DataStore (settings) |
@@ -273,7 +274,7 @@ Off by default. Turn it on in **Settings → Workspace → Terminal (Termux)**. 
 app/src/main/java/com/invictus/kodex/
  ├─ core/
  │   ├─ fs/          # file operations, directory/external-change watchers, storage permission
- │   ├─ git/         # JGit session, auth, cloner, conflict parser, background remote work
+ │   ├─ git/         # native git runner + JGit session, auth, cloner, conflict parser, background remote work
  │   ├─ github/      # GitHub profile + contributors lookups
  │   ├─ backup/      # settings export / import
  │   ├─ editor/      # tab buffers, language registry, TextMate + editor settings

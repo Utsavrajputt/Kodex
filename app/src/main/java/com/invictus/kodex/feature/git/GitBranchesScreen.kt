@@ -155,8 +155,8 @@ class GitBranchesViewModel(
     val messages: StateFlow<String?> = _messages.asStateFlow()
 
     init {
+        // No automatic fetch on open: the lists load from what is already local. Refresh fetches on demand.
         load("screen-open")
-        fetchAllQuietly()
     }
 
     fun onQueryChange(v: String) = _ui.update { it.copy(query = v) }
@@ -727,15 +727,6 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
                     IconButton(onClick = vm::askSyncAll, enabled = !ui.busy) {
                         Icon(XIcons.Sync, contentDescription = "Sync all with remote")
                     }
-                    Button(
-                        onClick = { vm.openCreate() },
-                        contentPadding = PaddingValues(start = 10.dp, end = 14.dp),
-                        modifier = Modifier.padding(end = 12.dp).height(34.dp),
-                    ) {
-                        Icon(XIcons.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.git_branch_create))
-                    }
                 },
             )
         },
@@ -753,8 +744,9 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
                 }
             }
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 val localCount = ui.branches.count { !it.isRemote }
                 val remoteCount = ui.branches.count { it.isRemote }
@@ -767,6 +759,16 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
                         onClick = { vm.setFilter(f) },
                         label = { Text(stringResource(label) + " · " + count) },
                     )
+                }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = { vm.openCreate() },
+                    contentPadding = PaddingValues(start = 10.dp, end = 14.dp),
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Icon(XIcons.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.git_branch_create), maxLines = 1)
                 }
             }
             LazyColumn(Modifier.fillMaxSize()) {

@@ -428,34 +428,33 @@ private fun ConflictBlockSheet(
                     )
                 }
             }
-            // Below: Accept both (wider) and Cancel.
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MorphButton(
-                    onClick = onDismiss,
-                    containerColor = Color.Transparent,
-                    contentColor = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    height = 48.dp,
-                    horizontalPadding = 12.dp,
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                ) {
-                    Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-                MorphButton(
-                    onClick = { onChoice(ConflictParser.Choice.BOTH) },
-                    containerColor = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                    modifier = Modifier.weight(1.4f),
-                    height = 48.dp,
-                    horizontalPadding = 12.dp,
-                ) {
-                    Text(
-                        stringResource(R.string.conflict_accept_both),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
+            // Accept both: its own full-width line.
+            MorphButton(
+                onClick = { onChoice(ConflictParser.Choice.BOTH) },
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+                height = 48.dp,
+                horizontalPadding = 12.dp,
+            ) {
+                Text(
+                    stringResource(R.string.conflict_accept_both),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+            // Cancel: the line below.
+            MorphButton(
+                onClick = onDismiss,
+                containerColor = Color.Transparent,
+                contentColor = colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                height = 48.dp,
+                horizontalPadding = 12.dp,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }

@@ -41,7 +41,8 @@ pick the matching section as the GitHub Release notes.
 ### 🔄 Changed
 - 🪟 **Wait dialog** (*Resetting…*, *Merging…*, …) is a compact card with an icon, a live elapsed timer, and a rounded progress bar (with count and % when known).
 - 🌿 **New branch dialog** — cleaner layout, a name check as you type (duplicate names and names git rejects are explained, and *New branch* stays disabled), a *Checkout* switch, and the keyboard's *Done* key creates the branch.
-- 🧩 **Conflict block sheet** — the *Edit…* button is gone; choose *Ours*, *Theirs* or *Both*.
+- 🧩 **Conflict block sheet** — the *Edit…* button is gone; choose *Ours*, *Theirs* or *Both*. Ours and theirs are shown as colored code cards, and the buttons sit in three lines: *Accept ours* | *Accept theirs*, then *Accept both* on its own line, then *Cancel* below it.
+- 🌿 **Branches screen** — it no longer fetches from the remotes by itself when opened (the lists show what is already local); tap *Refresh* to fetch. *New branch* moved from the top bar to the right of the *Local* / *Remote* chips.
 - 🧰 The Git logs screen now scrolls as one list (test card, recording switch, summary, filters, entries).
 
 ### ⚡ Performance
