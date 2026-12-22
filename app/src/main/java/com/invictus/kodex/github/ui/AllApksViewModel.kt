@@ -331,7 +331,14 @@ class AllApksViewModel(
                     var last = -1f
                     var lastUiMs = 0L
                     notifier.updateLive(title, "", 0)
-                    val patched = downloader.tryPatch(repo, row.artifact, patchRefs.installed(row.artifact.name))
+                    val patched = downloader.tryPatch(repo, row.artifact, patchRefs.installed(row.artifact.name)) { bytes, size ->
+                        _state.update { st ->
+                            st.transfer?.takeIf { t -> !t.paused }
+                                ?.let { t -> st.copy(transfer = t.copy(downloaded = bytes, total = size)) }
+                                ?: st
+                        }
+                    }
+                    if (downloader.lastPatchMissed) _events.tryEmit(AllApksEvent.Snack(R.string.gh_patch_missed))
                     if (patched != null) {
                         downloadDone = true
                         _events.tryEmit(AllApksEvent.Snack(R.string.gh_patch_used, listOf(Formatter.formatShortFileSize(appContext, patched.patchBytes))))

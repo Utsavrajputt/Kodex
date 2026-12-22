@@ -1259,7 +1259,7 @@
     <string name="ai_settings_test_connection">Test connection</string>
     <string name="ai_settings_the_k_figure_is_the">The ~250K figure is the window per request, not a daily or monthly allowance. Tokens are estimates.</string>
     <string name="ai_settings_too_many_requests_in_a">Too many requests in a short window. Kodex waits the time the provider asks for (shown as a countdown in the chat) and retries up to 4 times, or you can tap Retry now.</string>
-    <string name="ai_settings_turn_on_allow_ai_in">Turn on \"Allow AI in projects\" below</string>
+    <string name="ai_settings_turn_on_allow_ai_in">Turn on \"Allow AI in projects\" above</string>
     <string name="ai_settings_understanding_rate_limits">Understanding rate limits</string>
     <string name="ai_settings_usage_this_session">Usage this session</string>
     <string name="ai_settings_use_the_model_chip_in">Use the model chip in the chat to switch on the spot, or add another provider\'s key here and switch to it.</string>
@@ -1445,6 +1445,8 @@
     <string name="gh_patch_enable">Enable</string>
     <string name="gh_patch_disable">Disable</string>
     <string name="gh_patch_close">Close</string>
+    <string name="gh_patch_missed">No patch for the installed version, downloading the full APK</string>
+    <string name="gh_patch_size">update %1$s</string>
     <string name="gh_patch_used">Updated with a %1$s patch instead of the full APK</string>
     <string name="gh_apk_none">No build artifact yet. Run the workflow to create one.</string>
     <string name="gh_apk_expired">The build artifacts have expired (14-day retention). Run a new build.</string>

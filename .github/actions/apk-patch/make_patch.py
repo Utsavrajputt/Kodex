@@ -1,6 +1,7 @@
 """Makes patches from the last builds of an APK to the new one.
 
-Each patch is named <sha256 of the old APK>.kdp, so the phone finds the one for the APK it already has.
+Each patch is a file <sha256 of the old APK>.kdp in its own artifact, kpatch.<name>.<first 16 of that sha>,
+so the phone downloads only the one for the APK it already has.
 KDP1 = "KDP1", new size (8), sha256 of the new APK (32), three lengths (4 each), then bsdiff's control,
 diff and extra streams, recompressed with zlib because Android has no bzip2. Big-endian header.
 """
@@ -76,6 +77,7 @@ def main():
             earlier.append(a)
 
     count = 0
+    outputs = {}
     for a in earlier[:KEEP]:
         with tempfile.TemporaryDirectory() as tmp:
             zip_path, old_path, raw = (os.path.join(tmp, n) for n in ("a.zip", "old.apk", "p.bsdiff"))
@@ -90,13 +92,17 @@ def main():
         if len(patch) > len(new_apk) // 3:
             print(f"{a['name']}: patch too big ({len(patch)} bytes), skipped")
             continue
-        with open(os.path.join(out, hashlib.sha256(old_apk).hexdigest() + ".kdp"), "wb") as f:
-            f.write(patch)
-        print(f"{a['name']} -> {name}: {len(patch) / 1024:.0f} KB")
+        # One artifact per earlier build, so the phone downloads only the patch it needs.
         count += 1
+        sha = hashlib.sha256(old_apk).hexdigest()
+        os.makedirs(os.path.join(out, str(count)))
+        with open(os.path.join(out, str(count), sha + ".kdp"), "wb") as f:
+            f.write(patch)
+        outputs[f"name{count}"] = f"{patch_artifact_name(name)}.{sha[:16]}"
+        print(f"{a['name']} -> {name}: {len(patch) / 1024:.0f} KB")
 
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-        f.write(f"count={count}\nartifact={patch_artifact_name(name)}\n")
+        f.write("".join(f"{k}={v}\n" for k, v in outputs.items()))
 
 
 if __name__ == "__main__":

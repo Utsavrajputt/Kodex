@@ -88,6 +88,12 @@ class GitHubToolsController(
     private val notifier = GhNotifier(appContext)
     private val inspector = ApkInspector(appContext)
     private val patchRefs = PatchRefs(appContext)
+
+    /** What installing [artifact] would really download when a patch fits, else null. */
+    suspend fun patchSize(artifact: GhArtifact): Long? {
+        val repo = repoProvider() ?: return null
+        return downloader.patchSize(repo, artifact, patchRefs.installed(artifact.name))
+    }
     private val installer = ApkInstaller(appContext)
     private val installedBuilds = InstalledBuilds(appContext)
     private val installedApps = InstalledApps(appContext)
@@ -682,7 +688,15 @@ class GitHubToolsController(
                 var last = -1f
                 var lastUiMs = 0L
                 if (purpose == TransferPurpose.Install) {
-                    val patched = downloader.tryPatch(repo, artifact, patchRefs.installed(artifact.name))
+                    val patched = downloader.tryPatch(repo, artifact, patchRefs.installed(artifact.name)) { bytes, size ->
+                        val p = if (size > 0) (bytes.toFloat() / size).coerceIn(0f, 1f) else null
+                        _state.update { st ->
+                            st.transfer?.takeIf { t -> !t.paused }
+                                ?.let { t -> st.copy(transfer = t.copy(progress = p, downloaded = bytes, total = size)) }
+                                ?: st
+                        }
+                    }
+                    if (downloader.lastPatchMissed) emit(GhEvent.Snack(GhText.Res(R.string.gh_patch_missed)))
                     if (patched != null) {
                         emit(GhEvent.Snack(GhText.Res(R.string.gh_patch_used, listOf(Formatter.formatShortFileSize(appContext, patched.patchBytes)))))
                         notifier.updateLive(title, str(R.string.gh_notif_download_preparing), null)

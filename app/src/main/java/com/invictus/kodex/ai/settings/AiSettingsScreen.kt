@@ -458,6 +458,19 @@ fun AiSettingsScreen(vm: AiSettingsViewModel, onBack: () -> Unit) {
                     )
                     Switch(checked = aiEnabled, onCheckedChange = { com.invictus.kodex.ai.AiSwitch.set(appContext, it) })
                 }
+                if (aiEnabled) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.ai_settings_allow_ai_in_projects), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.ai_settings_when_on_selected_code_and, provider.displayName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = consent, onCheckedChange = { vm.setConsent(it) })
+                    }
+                }
             }
             if (!aiEnabled) {
                 InfoNote(stringResource(R.string.ai_settings_off_note))
@@ -775,17 +788,6 @@ fun AiSettingsScreen(vm: AiSettingsViewModel, onBack: () -> Unit) {
 
                 // ---- privacy ----
                 SectionCard(stringResource(R.string.ai_settings_privacy), XIcons.Visibility, stringResource(R.string.ai_settings_you_decide_what_the_assistant)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.ai_settings_allow_ai_in_projects), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.ai_settings_when_on_selected_code_and, provider.displayName),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(checked = consent, onCheckedChange = { vm.setConsent(it) })
-                    }
                     SyncedTextField(
                         value = globs,
                         onValueChange = { vm.setGlobs(it) },

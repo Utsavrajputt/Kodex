@@ -81,49 +81,83 @@ class ApkDownloader(baseDir: File) {
     }
 
     /**
-     * Updates from a patch instead of the full APK: when the build uploaded patches and one of them starts from
-     * an APK on the phone (a kept download or one of [installed]), only that small artifact is downloaded and the
-     * new APK is rebuilt and checksum-verified. Returns the APK (named like [extract] does) and the patch size,
-     * or null when there is no usable patch: the caller then does the normal full download.
+     * Updates from a patch instead of the full APK: the build uploads one small artifact per earlier build, named
+     * after that build's APK checksum. When one matches an APK on the phone (a kept download or one of
+     * [installed]), only it is downloaded and the new APK is rebuilt and checksum-verified. Returns the APK
+     * (named like [extract] does) and the patch size, or null when there is no usable patch: the caller then does
+     * the normal full download. [onProgress] gets (downloaded, patch size).
      */
-    suspend fun tryPatch(repo: GitHubRepository, artifact: GhArtifact, installed: List<File>): Patched? =
+    suspend fun tryPatch(
+        repo: GitHubRepository,
+        artifact: GhArtifact,
+        installed: List<File>,
+        onProgress: (Long, Long) -> Unit,
+    ): Patched? = withContext(Dispatchers.IO) {
+        lastPatchMissed = false
+        val target = File(dir, "a${artifact.id}__${safeLabel(artifact.name)}.apk")
+        val part = File(dir, target.name + ".patching")
+        var zip: File? = null
+        try {
+            val (hasPatches, found) = findPatch(repo, artifact, installed)
+            if (found == null) {
+                lastPatchMissed = hasPatches
+                return@withContext null
+            }
+            val (ref, sha, patchArtifact) = found
+            val downloaded = downloadZip(repo, patchArtifact) { onProgress(it, patchArtifact.sizeBytes) }
+            zip = downloaded
+            val bytes = ZipFile(downloaded).use { z ->
+                val entry = z.getEntry("$sha.kdp")?.takeIf { it.size <= MAX_PATCH_BYTES } ?: return@withContext null
+                z.getInputStream(entry).use { it.readBytes() }
+            }
+            ApkPatch.apply(ref, bytes, part)
+            target.delete()
+            if (!part.renameTo(target)) return@withContext null
+            Patched(target, patchArtifact.sizeBytes)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            null // the full download takes over and reports its own errors
+        } finally {
+            part.delete()
+            zip?.delete()
+        }
+    }
+
+    /** The build had patches, but none starting from an APK on this phone (the last [tryPatch]). */
+    @Volatile var lastPatchMissed: Boolean = false
+        private set
+
+    class Patched(val apk: File, val patchBytes: Long)
+
+    private data class FoundPatch(val ref: File, val sha: String, val artifact: GhArtifact)
+
+    /** Whether the build has patches at all, and the one that starts from an APK on this phone. */
+    private suspend fun findPatch(repo: GitHubRepository, artifact: GhArtifact, installed: List<File>): Pair<Boolean, FoundPatch?> {
+        val prefix = ApkPatch.artifactName(artifact.name) + "."
+        val patches = repo.artifacts(1).items
+            .filter { it.name.startsWith(prefix) && it.runId == artifact.runId && !it.expired }
+            .associateBy { it.name.removePrefix(prefix) }
+        if (patches.isEmpty()) return false to null
+        for (ref in (listCached().map { it.file } + installed).filter { it.isFile && it.canRead() }) {
+            val sha = ApkPatch.sha256(ref)
+            val patch = patches[sha.take(16)] ?: continue
+            return true to FoundPatch(ref, sha, patch)
+        }
+        return true to null
+    }
+
+    /** Download size of the update when [artifact] can be installed from a patch, else null. */
+    suspend fun patchSize(repo: GitHubRepository, artifact: GhArtifact, installed: List<File>): Long? =
         withContext(Dispatchers.IO) {
-            val target = File(dir, "a${artifact.id}__${safeLabel(artifact.name)}.apk")
-            val part = File(dir, target.name + ".patching")
-            var zip: File? = null
             try {
-                val wanted = ApkPatch.artifactName(artifact.name)
-                val patches = repo.artifacts(1).items.firstOrNull { it.name == wanted && it.runId == artifact.runId && !it.expired }
-                    ?: return@withContext null
-                val refs = (listCached().map { it.file } + installed).filter { it.isFile && it.canRead() }
-                if (refs.isEmpty()) return@withContext null
-                val downloaded = downloadZip(repo, patches) {}
-                zip = downloaded
-                var found: Pair<File, ByteArray>? = null
-                ZipFile(downloaded).use { z ->
-                    for (ref in refs) {
-                        val entry = z.getEntry(ApkPatch.sha256(ref) + ".kdp") ?: continue
-                        if (entry.size > MAX_PATCH_BYTES) continue
-                        found = ref to z.getInputStream(entry).use { it.readBytes() }
-                        break
-                    }
-                }
-                val (ref, patch) = found ?: return@withContext null
-                ApkPatch.apply(ref, patch, part)
-                target.delete()
-                if (!part.renameTo(target)) return@withContext null
-                Patched(target, patch.size.toLong())
+                findPatch(repo, artifact, installed).second?.artifact?.sizeBytes
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                null // the full download takes over and reports its own errors
-            } finally {
-                part.delete()
-                zip?.delete()
+                null // only a hint on the card
             }
         }
-
-    class Patched(val apk: File, val patchBytes: Long)
 
     /** The kept APK of [artifactId], if a complete one is on disk. */
     fun cachedApk(artifactId: Long): File? =

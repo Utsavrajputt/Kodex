@@ -27,10 +27,26 @@ runs:
         command -v bsdiff >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bsdiff; }
         python3 "$GITHUB_ACTION_PATH/make_patch.py"
 
-    - name: Upload patches
-      if: steps.build.outputs.count != '0'
+    - name: Upload patch 1
+      if: steps.build.outputs.name1 != ''
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ steps.build.outputs.artifact }}
-        path: ${{ runner.temp }}/apk-patch/*.kdp
+        name: ${{ steps.build.outputs.name1 }}
+        path: ${{ runner.temp }}/apk-patch/1/*.kdp
+        retention-days: 14
+
+    - name: Upload patch 2
+      if: steps.build.outputs.name2 != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.build.outputs.name2 }}
+        path: ${{ runner.temp }}/apk-patch/2/*.kdp
+        retention-days: 14
+
+    - name: Upload patch 3
+      if: steps.build.outputs.name3 != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.build.outputs.name3 }}
+        path: ${{ runner.temp }}/apk-patch/3/*.kdp
         retention-days: 14

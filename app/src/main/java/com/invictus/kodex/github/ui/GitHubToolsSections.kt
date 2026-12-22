@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -441,7 +442,10 @@ private fun ApkVariant(
     val ready = state.ready?.takeIf { it.fromApkCard && it.artifactId == a.id }
     // Freshly downloaded but not yet listed: same buttons, no details panel.
     val justDownloaded = ready?.let { DownloadedApk(it.artifactId, it.artifactName, it.file, it.file.length(), System.currentTimeMillis()) }
-    val facts = listOf(a.shortSha, Formatter.formatShortFileSize(context, a.sizeBytes), a.createdAt?.let { timeAgoOrDate(it) }.orEmpty())
+    val patchBytes by produceState<Long?>(null, a.id) { value = tools.patchSize(a) }
+    val size = Formatter.formatShortFileSize(context, a.sizeBytes) +
+        patchBytes?.let { " (" + stringResource(R.string.gh_patch_size, Formatter.formatShortFileSize(context, it)) + ")" }.orEmpty()
+    val facts = listOf(a.shortSha, size, a.createdAt?.let { timeAgoOrDate(it) }.orEmpty())
         .filter { it.isNotBlank() }.joinToString(" \u2022 ")
     val installed = local ?: justDownloaded
     ApkFileRow(
@@ -600,7 +604,8 @@ private const val MAX_BUILDS_SHOWN = 1
  * native-git build, a failed run that still uploaded its log, ...). A build = one workflow run (else one commit).
  */
 internal fun extraArtifacts(state: GitHubToolsState, now: Instant = Instant.now()): List<GhArtifact> {
-    val live = state.artifacts.filter { !it.isExpiredAt(now) }
+    // "kpatch." artifacts are update patches the app uses by itself, not something to download by hand.
+    val live = state.artifacts.filter { !it.isExpiredAt(now) && !it.name.startsWith("kpatch.") }
     if (live.isEmpty()) return emptyList()
     val apkBuild = (state.apk as? ApkCardState.Found)
         ?.let { ApkResolver.buildOf(live, it.candidate.artifact) }
