@@ -1,0 +1,76 @@
+# Measures how small an update patch between two Kodex builds would be. Changes nothing in the app:
+# it takes two arm64 artifacts that "Android build" already uploaded and prints the patch sizes.
+name: Measure delta
+
+on:
+  workflow_dispatch:
+    inputs:
+      old_id:
+        description: "Old artifact id (empty = the build before the newest)"
+        required: false
+      new_id:
+        description: "New artifact id (empty = the newest build)"
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the two builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD_ID: ${{ inputs.old_id }}
+          NEW_ID: ${{ inputs.new_id }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/artifacts"
+          # "id name" of the live arm64 artifacts, newest first, one per commit.
+          list=$(gh api "$api?per_page=100" --jq '[.artifacts[] | select((.name | startswith("kodex-arm64-v8a-")) and (.expired | not))] | sort_by(.created_at) | reverse | unique_by(.name) | sort_by(.created_at) | reverse | .[] | "\(.id) \(.name)"')
+          echo "$list" | head -5
+          NEW_ID=${NEW_ID:-$(echo "$list" | sed -n '1p' | cut -d' ' -f1)}
+          OLD_ID=${OLD_ID:-$(echo "$list" | sed -n '2p' | cut -d' ' -f1)}
+          if [ -z "$NEW_ID" ] || [ -z "$OLD_ID" ]; then echo "::error::Need two arm64 builds that have not expired"; exit 1; fi
+          for side in old new; do
+            id=$([ $side = old ] && echo "$OLD_ID" || echo "$NEW_ID")
+            gh api "$api/$id" --jq '"'"$side"': \(.name) (\(.size_in_bytes) bytes zipped)"' | tee -a info.txt
+            gh api "$api/$id/zip" > $side.zip
+            unzip -p $side.zip '*.apk' > $side.apk
+          done
+
+      - name: Build the patch tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq bsdiff
+          git clone -q --depth 1 --branch v1.8.1 --recurse-submodules --shallow-submodules https://github.com/sisong/ApkDiffPatch tool
+          make -C tool -j"$(nproc)" > make.log 2>&1 || { tail -50 make.log; exit 1; }
+
+      - name: Measure
+        run: |
+          set -euo pipefail
+          tool/ApkNormalized old.apk old_n.apk > /dev/null
+          tool/ApkNormalized new.apk new_n.apk > /dev/null
+          tool/ZipDiff old_n.apk new_n.apk apkdiff.patch > diff.log 2>&1 || { tail -50 diff.log; exit 1; }
+          # Prove the patch rebuilds the new APK byte for byte.
+          tool/ZipPatch old_n.apk apkdiff.patch rebuilt.apk > /dev/null
+          cmp new_n.apk rebuilt.apk
+          bsdiff old.apk new.apk bsdiff.patch
+
+          mb() { awk -v b="$(stat -c %s "$1")" 'BEGIN { printf "%.2f MB", b / 1048576 }'; }
+          {
+            echo "## Update size"
+            cat info.txt
+            echo
+            echo "| What the phone would download | Size |"
+            echo "|---|---|"
+            echo "| Full APK | $(mb new.apk) |"
+            echo "| Today's artifact zip | $(mb new.zip) |"
+            echo "| bsdiff patch | $(mb bsdiff.patch) |"
+            echo "| **ApkDiffPatch patch** | **$(mb apkdiff.patch)** |"
+            echo
+            echo "Normalized APK (what would be installed): $(mb new_n.apk)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
