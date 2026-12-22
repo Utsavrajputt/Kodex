@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # earlier builds, for the update patches
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -98,6 +99,15 @@ jobs:
           path: app/build/outputs/apk/signed/kodex-arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Small patches from the last builds, so Kodex can update without the full download. Never fails the build.
+      - name: Update patches (arm64-v8a)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: ./.github/actions/apk-patch
+        with:
+          name: kodex-arm64-v8a-${{ env.SHORT_SHA }}
+          apk: app/build/outputs/apk/signed/kodex-arm64-v8a*.apk
 
       - name: Upload armeabi-v7a APK
         uses: actions/upload-artifact@v4

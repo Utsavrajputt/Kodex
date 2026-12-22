@@ -25,8 +25,10 @@ import com.invictus.kodex.github.data.DispatchInfo
 import com.invictus.kodex.github.data.GitHubRepository
 import com.invictus.kodex.github.data.TagSuggestions
 import com.invictus.kodex.github.data.WorkflowInputParser
+import android.text.format.Formatter
 import com.invictus.kodex.github.install.ActiveDownloads
 import com.invictus.kodex.github.install.ApkDownloader
+import com.invictus.kodex.github.install.PatchRefs
 import com.invictus.kodex.github.notify.ArmBuildWatch
 import com.invictus.kodex.github.notify.GhBackground
 import com.invictus.kodex.github.notify.GhNotifier
@@ -85,6 +87,7 @@ class GitHubToolsController(
     private val downloader = ApkDownloader(appContext.filesDir)
     private val notifier = GhNotifier(appContext)
     private val inspector = ApkInspector(appContext)
+    private val patchRefs = PatchRefs(appContext)
     private val installer = ApkInstaller(appContext)
     private val installedBuilds = InstalledBuilds(appContext)
     private val installedApps = InstalledApps(appContext)
@@ -678,6 +681,16 @@ class GitHubToolsController(
                 notifier.updateLive(title, str(R.string.gh_notif_download_progress, 0), 0, downloadId = artifact.id)
                 var last = -1f
                 var lastUiMs = 0L
+                if (purpose == TransferPurpose.Install) {
+                    val patched = downloader.tryPatch(repo, artifact, patchRefs.installed(artifact.name))
+                    if (patched != null) {
+                        emit(GhEvent.Snack(GhText.Res(R.string.gh_patch_used, listOf(Formatter.formatShortFileSize(appContext, patched.patchBytes)))))
+                        notifier.updateLive(title, str(R.string.gh_notif_download_preparing), null)
+                        prepareInstallFromApk(patched.apk, artifact, fromApkCard)
+                        if (fromApkCard) _state.value.ready?.file?.let { notifier.downloadComplete(it, artifact.name) }
+                        return@launchTracked
+                    }
+                }
                 val file = downloader.downloadZip(repo, artifact) { bytes ->
                     val p = if (artifact.sizeBytes > 0) (bytes.toFloat() / artifact.sizeBytes).coerceIn(0f, 1f) else null
                     val now = System.currentTimeMillis()
@@ -761,6 +774,7 @@ class GitHubToolsController(
             emit(GhEvent.Snack(GhText.Res(R.string.gh_apk_invalid)))
             return
         }
+        patchRefs.record(artifact.name, inspected.info.packageName)
         val sha = artifact.sha?.takeIf { it.isNotBlank() } ?: BuildSha.fromArtifactName(artifact.name)
         _state.update { it.copy(ready = ReadyApk(artifact.id, artifact.name, apk, inspected, fromApkCard, silent = !fromApkCard, buildSha = sha)) }
         if (!fromApkCard) {

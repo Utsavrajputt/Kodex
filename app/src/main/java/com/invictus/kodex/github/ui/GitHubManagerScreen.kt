@@ -117,6 +117,9 @@ fun GitHubManagerScreen(
 
     val pal = ghPalette()
 
+    var showPatch by remember { mutableStateOf(false) }
+    if (showPatch) PatchUpdatesDialog(projectPath, onDismiss = { showPatch = false })
+
     Scaffold(
         modifier = Modifier.background(pal.screen),
         containerColor = Color.Transparent,
@@ -142,6 +145,9 @@ fun GitHubManagerScreen(
                 },
                 actions = {
                     if (state.gate == GitHubGate.Ready) {
+                        IconButton(onClick = { showPatch = true }) {
+                            Icon(XIcons.Bolt, contentDescription = stringResource(R.string.gh_patch_title))
+                        }
                         IconButton(onClick = { viewModel.tools.openCleanup() }) {
                             Icon(XIcons.CleanBin, contentDescription = stringResource(R.string.gh_cleanup_title))
                         }

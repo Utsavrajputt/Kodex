@@ -90,6 +90,8 @@ android {
     }
 
     sourceSets.getByName("main").jniLibs.srcDir("src/nativegit/jniLibs")
+    // The apk-patch action ships in the app, so PatchSetup can copy it into other projects.
+    sourceSets.getByName("main").assets.srcDir("../.github/actions")
 
     packaging {
         // The git binaries are executed from the native-library dir, so they must be extracted

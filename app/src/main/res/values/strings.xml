@@ -1436,6 +1436,16 @@
     <string name="gh_apk_files_many">%1$d files</string>
     <string name="gh_apk_title">Latest ARM64 APK</string>
     <string name="gh_apk_title_universal">Latest universal APK</string>
+    <string name="gh_patch_title">Patch updates</string>
+    <string name="gh_patch_body">The build uploads a small patch next to the APK, so updates download only what changed. Commit and push after changing this.</string>
+    <string name="gh_patch_status">On for %1$d APK upload(s), off for %2$d.</string>
+    <string name="gh_patch_none">No APK upload step found in this project\'s workflows.</string>
+    <string name="gh_patch_changed">Changed %1$d workflow file(s).</string>
+    <string name="gh_patch_failed">Could not edit the workflow files.</string>
+    <string name="gh_patch_enable">Enable</string>
+    <string name="gh_patch_disable">Disable</string>
+    <string name="gh_patch_close">Close</string>
+    <string name="gh_patch_used">Updated with a %1$s patch instead of the full APK</string>
     <string name="gh_apk_none">No build artifact yet. Run the workflow to create one.</string>
     <string name="gh_apk_expired">The build artifacts have expired (14-day retention). Run a new build.</string>
     <string name="gh_apk_expired_on">The latest build (%1$s) has expired (14-day retention). Run a new build.</string>

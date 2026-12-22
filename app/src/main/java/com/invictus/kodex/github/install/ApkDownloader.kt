@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.zip.ZipFile
 
 /** The device does not have enough free space for this download (checked before it starts). */
 class NotEnoughSpaceException(val neededBytes: Long, val freeBytes: Long) : java.io.IOException("not enough space")
@@ -79,6 +80,51 @@ class ApkDownloader(baseDir: File) {
         }
     }
 
+    /**
+     * Updates from a patch instead of the full APK: when the build uploaded patches and one of them starts from
+     * an APK on the phone (a kept download or one of [installed]), only that small artifact is downloaded and the
+     * new APK is rebuilt and checksum-verified. Returns the APK (named like [extract] does) and the patch size,
+     * or null when there is no usable patch: the caller then does the normal full download.
+     */
+    suspend fun tryPatch(repo: GitHubRepository, artifact: GhArtifact, installed: List<File>): Patched? =
+        withContext(Dispatchers.IO) {
+            val target = File(dir, "a${artifact.id}__${safeLabel(artifact.name)}.apk")
+            val part = File(dir, target.name + ".patching")
+            var zip: File? = null
+            try {
+                val wanted = ApkPatch.artifactName(artifact.name)
+                val patches = repo.artifacts(1).items.firstOrNull { it.name == wanted && it.runId == artifact.runId && !it.expired }
+                    ?: return@withContext null
+                val refs = (listCached().map { it.file } + installed).filter { it.isFile && it.canRead() }
+                if (refs.isEmpty()) return@withContext null
+                val downloaded = downloadZip(repo, patches) {}
+                zip = downloaded
+                var found: Pair<File, ByteArray>? = null
+                ZipFile(downloaded).use { z ->
+                    for (ref in refs) {
+                        val entry = z.getEntry(ApkPatch.sha256(ref) + ".kdp") ?: continue
+                        if (entry.size > MAX_PATCH_BYTES) continue
+                        found = ref to z.getInputStream(entry).use { it.readBytes() }
+                        break
+                    }
+                }
+                val (ref, patch) = found ?: return@withContext null
+                ApkPatch.apply(ref, patch, part)
+                target.delete()
+                if (!part.renameTo(target)) return@withContext null
+                Patched(target, patch.size.toLong())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                null // the full download takes over and reports its own errors
+            } finally {
+                part.delete()
+                zip?.delete()
+            }
+        }
+
+    class Patched(val apk: File, val patchBytes: Long)
+
     /** The kept APK of [artifactId], if a complete one is on disk. */
     fun cachedApk(artifactId: Long): File? =
         dir.listFiles()?.firstOrNull { it.isFile && it.length() > 0 && it.name.startsWith("a${artifactId}__") && it.name.endsWith(".apk") }
@@ -136,6 +182,7 @@ class ApkDownloader(baseDir: File) {
         name.replace(Regex("[^A-Za-z0-9._-]"), "_").trim('_', '.').take(80).ifEmpty { "app" }
 
     companion object {
+        private const val MAX_PATCH_BYTES = 32L * 1024 * 1024
         const val KEEP_LAST = 3
         private const val SPACE_MARGIN = 32L * 1024 * 1024
         const val MAX_AGE_MS = 24L * 60 * 60 * 1000

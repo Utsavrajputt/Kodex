@@ -18,7 +18,9 @@ import com.invictus.kodex.github.data.GitHubProjectResolver
 import com.invictus.kodex.github.data.GitHubRepository
 import com.invictus.kodex.github.data.GitHubResolution
 import com.invictus.kodex.github.install.ActiveDownloads
+import android.text.format.Formatter
 import com.invictus.kodex.github.install.ApkDownloader
+import com.invictus.kodex.github.install.PatchRefs
 import com.invictus.kodex.github.install.ApkInspector
 import com.invictus.kodex.github.install.ApkInstallInfo
 import com.invictus.kodex.github.install.ApkInstaller
@@ -143,6 +145,7 @@ class AllApksViewModel(
 
     private val downloader = ApkDownloader(appContext.filesDir)
     private val inspector = ApkInspector(appContext)
+    private val patchRefs = PatchRefs(appContext)
     private val installer = ApkInstaller(appContext)
     private val installedBuilds = InstalledBuilds(appContext)
     private val installedApps = InstalledApps(appContext)
@@ -328,6 +331,13 @@ class AllApksViewModel(
                     var last = -1f
                     var lastUiMs = 0L
                     notifier.updateLive(title, "", 0)
+                    val patched = downloader.tryPatch(repo, row.artifact, patchRefs.installed(row.artifact.name))
+                    if (patched != null) {
+                        downloadDone = true
+                        _events.tryEmit(AllApksEvent.Snack(R.string.gh_patch_used, listOf(Formatter.formatShortFileSize(appContext, patched.patchBytes))))
+                        notifier.updateLive(title, appContext.getString(R.string.gh_notif_download_preparing), null)
+                        return@run patched.apk
+                    }
                     val zip = downloader.downloadZip(repo, row.artifact) { bytes ->
                         val size = row.artifact.sizeBytes
                         val p = if (size > 0) (bytes.toFloat() / size).coerceIn(0f, 1f) else null
@@ -350,6 +360,7 @@ class AllApksViewModel(
                     downloader.extract(zip, row.artifact)
                 }
                 val inspected = withContext(Dispatchers.IO) { inspector.inspect(apk) }
+                inspected?.let { patchRefs.record(row.artifact.name, it.info.packageName) }
                 when {
                     inspected == null -> {
                         apk.delete()

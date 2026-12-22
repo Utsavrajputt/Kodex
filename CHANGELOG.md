@@ -13,6 +13,7 @@ pick the matching section as the GitHub Release notes.
 **Native git, faster and clearer.** Git now runs on a real bundled `git` binary for almost everything — status, diffs, commits, merges, rebases, stash and HTTPS fetch / pull / push / clone — with JGit kept as an automatic fallback. Alongside it: a redesigned Git logs screen, a smarter *Add remote*, a History author filter and several editor and dialog fixes.
 
 ### ✨ Highlights
+- 📦 **Patch updates** — a build can now upload small update patches next to its APK (`.github/actions/apk-patch`, already used by Kodex's own workflow). Installing from the GitHub screen then downloads only the patch, rebuilds the APK from the one on the phone and verifies it by SHA-256; without a matching patch the full APK is downloaded as before.
 - ⚡ **Native git** — a bundled git 2.47.1 (arm64) does the heavy lifting. Same screens, same results, noticeably faster on big repositories. If it can't start (or the native edition is off), Kodex silently uses JGit as before.
 - 🔗 **Smarter *Add remote*** — pick `upstream`, `origin`, `backup` or `mirror` from a drop-down, or type any name. A GitHub fork pre-fills its parent as `upstream`.
 - 📜 **Git logs, redesigned** — one card per operation with status, duration bar, filters and a summary. Merge conflicts show as *Conflict*, not as failures.
