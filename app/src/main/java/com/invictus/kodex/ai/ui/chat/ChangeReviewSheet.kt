@@ -188,7 +188,7 @@ private fun FileHeader(r: FileReview) {
 }
 
 @Composable
-private fun DiffLineRow(l: DiffLine) {
+internal fun DiffLineRow(l: DiffLine) {
     val (glyph, color) = when (l.type) {
         LineType.ADD -> "+" to MaterialTheme.colorScheme.primaryContainer
         LineType.REMOVE -> "−" to MaterialTheme.colorScheme.errorContainer

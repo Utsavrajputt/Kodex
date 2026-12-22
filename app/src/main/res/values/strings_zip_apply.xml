@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zip_title">Apply zip</string>
+    <string name="zip_entry_label">Apply zip with Kodex</string>
+    <string name="zip_close">Close</string>
+    <string name="zip_project">Project: %1$s</string>
+    <string name="zip_no_project">No recent project found. Open the project in Kodex once, then share the zip again.</string>
+    <string name="zip_cannot_read">Could not read this zip</string>
+    <string name="zip_not_a_repo">This project is not a git repository, so there is nothing to commit.</string>
+    <string name="zip_ai_failed">Could not write a commit message: %1$s</string>
+    <string name="zip_undo">Undo</string>
+    <string name="zip_undo_gone">There is nothing to undo</string>
+    <string name="zip_undo_committed">Already committed, so this apply can no longer be undone</string>
+    <string name="zip_undone">Undone. The files are back as they were.</string>
+    <string name="zip_undone_skipped">Undone, except files edited since: %1$s</string>
+    <string name="zip_undo_previous">Undo last apply (%1$s)</string>
+    <string name="zip_nothing_to_commit">Nothing to commit: these files match the last commit or are ignored by git</string>
+    <string name="zip_no_remote">Committed. This project has no remote to push to.</string>
+    <string name="zip_no_token">Committed. No saved token for this remote: push from Source Control.</string>
+    <string name="zip_unchanged">%1$d files already match and are skipped</string>
+    <string name="zip_no_changes">Nothing to change: the project already matches this zip</string>
+    <string name="zip_kind_new">New</string>
+    <string name="zip_kind_modified">Modified</string>
+    <string name="zip_kind_deleted">Deleted</string>
+    <string name="zip_kind_renamed">Renamed</string>
+    <string name="zip_binary">binary or large file</string>
+    <string name="zip_dirty">Has uncommitted changes. Tick to overwrite.</string>
+    <string name="zip_truncated">Preview cut short; the whole file is applied</string>
+    <string name="zip_apply">Apply %1$d files</string>
+    <string name="zip_commit_message">Commit message</string>
+    <string name="zip_generating">Writing commit message…</string>
+    <string name="zip_generate">Write with AI</string>
+    <string name="zip_extra_staged">%1$d files you had already staged will be in this commit too</string>
+    <string name="zip_commit_push">Commit and push</string>
+    <string name="zip_done">Done</string>
+    <string name="zip_pushing">Committed. Pushing…</string>
+    <string name="zip_committed_not_pushed">Committed, not pushed</string>
+    <string name="zip_retry_push">Retry push</string>
+    <string name="zip_pushed">Pushed. You will be notified when the build finishes, if this is a GitHub project.</string>
+    <string name="zip_need_storage">Kodex needs All files access to change project files.</string>
+    <string name="zip_grant">Allow access</string>
+    <string name="zip_merge_in_progress">A merge or rebase is in progress. Finish it in Source Control first.</string>
+</resources>
