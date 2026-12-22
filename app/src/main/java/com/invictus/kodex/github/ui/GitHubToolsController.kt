@@ -688,13 +688,24 @@ class GitHubToolsController(
                 var last = -1f
                 var lastUiMs = 0L
                 if (purpose == TransferPurpose.Install) {
-                    val patched = downloader.tryPatch(repo, artifact, patchRefs.installed(artifact.name)) { bytes, size ->
+                    fun busyStage(label: Int) {
+                        _state.update { st -> st.transfer?.let { t -> st.copy(transfer = t.copy(progress = null)) } ?: st }
+                        notifier.updateLive(title, str(label), null, downloadId = artifact.id)
+                    }
+                    busyStage(R.string.gh_patch_checking)
+                    val patched = downloader.tryPatch(repo, artifact, patchRefs.installed(artifact.name), onApplying = { busyStage(R.string.gh_patch_applying) }) { bytes, size ->
                         val p = if (size > 0) (bytes.toFloat() / size).coerceIn(0f, 1f) else null
                         _state.update { st ->
                             st.transfer?.takeIf { t -> !t.paused }
                                 ?.let { t -> st.copy(transfer = t.copy(progress = p, downloaded = bytes, total = size)) }
                                 ?: st
                         }
+                        notifier.updateLive(title, p?.let { str(R.string.gh_notif_download_progress, (it * 100).toInt()) } ?: "", p?.let { (it * 100).toInt() }, downloadId = artifact.id)
+                    }
+                    downloader.lastPatchError?.let { emit(GhEvent.Snack(GhText.Res(R.string.gh_patch_error, listOf(it)))) }
+                    if (patched == null) {
+                        // Back to the numbers of the full download.
+                        _state.update { st -> st.transfer?.let { t -> st.copy(transfer = t.copy(progress = 0f, downloaded = 0L, total = artifact.sizeBytes)) } ?: st }
                     }
                     if (downloader.lastPatchMissed) emit(GhEvent.Snack(GhText.Res(R.string.gh_patch_missed)))
                     if (patched != null) {

@@ -5,7 +5,7 @@ import java.io.File
 
 /**
  * Turns patch updates on or off for a project by editing its local workflow files: after every step that
- * uploads an APK artifact it adds (or removes) a step running the `apk-patch` action, which is copied into the
+ * uploads an APK artifact the chosen variants get (or lose) a step running the `apk-patch` action, which is copied into the
  * project from this app's assets (the same files as Kodex's `.github/actions`). Nothing is committed here.
  */
 object PatchSetup {
@@ -14,9 +14,6 @@ object PatchSetup {
     private val USES_UPLOAD = Regex("""^\s*(-\s+)?uses:\s*actions/upload-artifact@""")
     private val USES_PATCH = Regex("""^\s*(-\s+)?uses:\s*\S*/apk-patch(@\S+)?\s*$""")
     private val PERMISSIONS = Regex("""^(\s*)permissions:\s*$""")
-
-    /** [missing] APK uploads without patches, [enabled] patch steps present. */
-    data class Status(val missing: Int, val enabled: Int)
 
     private class Step(val start: Int, val end: Int, val indent: Int, val lines: List<String>) {
         fun value(key: String): String? {
@@ -47,42 +44,47 @@ object PatchSetup {
 
     private fun isPatch(s: Step) = s.lines.any { USES_PATCH.containsMatchIn(it) }
 
-    /** APK upload steps that have no patch step yet. */
-    private fun missing(all: List<Step>): List<Step> {
-        val covered = all.filter(::isPatch).mapNotNull { it.input("name") }.toSet()
-        return all.filter { s ->
-            val name = s.input("name")
-            val path = s.input("path")
-            s.lines.any { USES_UPLOAD.containsMatchIn(it) } && name != null && name !in covered &&
-                path != null && path != "|" && path.contains("apk", ignoreCase = true)
-        }
-    }
-
     private fun workflows(project: File): List<File> =
         File(project, ".github/workflows").listFiles { f -> f.isFile && (f.extension == "yml" || f.extension == "yaml") }
             ?.sortedBy { it.name } ?: emptyList()
 
     private fun read(f: File): List<String> = f.readText().replace("\r\n", "\n").split("\n")
 
-    fun status(project: File): Status {
-        var missing = 0
-        var enabled = 0
-        for (f in workflows(project)) {
-            val all = steps(runCatching { read(f) }.getOrNull() ?: continue)
-            missing += missing(all).size
-            enabled += all.count(::isPatch)
-        }
-        return Status(missing, enabled)
+    /** An APK artifact a workflow uploads ([name] as written in the YAML), and whether it gets patches. */
+    data class Upload(val name: String, val enabled: Boolean)
+
+    private fun apkUploads(all: List<Step>): List<Step> = all.filter { s ->
+        val path = s.input("path")
+        s.lines.any { USES_UPLOAD.containsMatchIn(it) } && s.input("name") != null &&
+            path != null && path != "|" && path.contains("apk", ignoreCase = true)
     }
 
-    /** Adds the patch steps; returns how many workflow files changed. */
-    fun enable(project: File, assets: AssetManager): Int {
-        var changed = 0
+    private fun patchedNames(all: List<Step>): Set<String> = all.filter(::isPatch).mapNotNull { it.input("name") }.toSet()
+
+    /** Every APK upload (each variant) of the project's workflows. */
+    fun uploads(project: File): List<Upload> {
+        val out = LinkedHashMap<String, Boolean>()
         for (f in workflows(project)) {
-            val lines = read(f)
-            val add = missing(steps(lines))
-            if (add.isEmpty()) continue
-            val out = lines.toMutableList()
+            val all = steps(runCatching { read(f) }.getOrNull() ?: continue)
+            val patched = patchedNames(all)
+            for (s in apkUploads(all)) {
+                val name = s.input("name")!!
+                out[name] = (out[name] ?: false) || name in patched
+            }
+        }
+        return out.map { Upload(it.key, it.value) }
+    }
+
+    /** Makes exactly the uploads in [selected] get patches; returns how many workflow files changed. */
+    fun apply(project: File, selected: Set<String>, assets: AssetManager): Int {
+        var changed = 0
+        var added = false
+        for (f in workflows(project)) {
+            val before = read(f)
+            val out = remove(before, keep = selected).toMutableList()
+            val all = steps(out)
+            val patched = patchedNames(all)
+            val add = apkUploads(all).filter { it.input("name") in selected && it.input("name") !in patched }
             // Bottom up, so the earlier positions stay valid.
             for (s in add.asReversed()) {
                 val i = " ".repeat(s.indent)
@@ -102,11 +104,16 @@ object PatchSetup {
                     ),
                 )
             }
-            allowArtifactRead(out)
-            f.writeText(out.joinToString("\n"))
-            changed++
+            if (add.isNotEmpty()) {
+                allowArtifactRead(out)
+                added = true
+            }
+            if (out != before) {
+                f.writeText(out.joinToString("\n"))
+                changed++
+            }
         }
-        if (changed > 0) copyAction(project, assets)
+        if (added) copyAction(project, assets)
         return changed
     }
 
@@ -128,26 +135,21 @@ object PatchSetup {
         }
     }
 
-    /** Removes the patch steps (and our lines); returns how many workflow files changed. */
-    fun disable(project: File): Int {
-        var changed = 0
-        for (f in workflows(project)) {
-            val lines = read(f)
-            val patch = steps(lines).filter(::isPatch)
-            if (patch.isEmpty()) continue
-            val drop = HashSet<Int>()
-            for (s in patch) {
-                drop += s.start until s.end
-                var up = s.start - 1
-                while (up >= 0 && lines[up].trim().startsWith("#") && lines[up].contains("patch", ignoreCase = true)) drop += up--
-                if (s.end < lines.size && lines[s.end].trim() == "# kodex-patch:end") drop += s.end
-                // The blank line that came with the step.
-                if (up >= 0 && lines[up].isBlank()) drop += up
-            }
-            lines.forEachIndexed { i, l -> if (l.trim().endsWith("# kodex-patch")) drop += i }
-            f.writeText(lines.filterIndexed { i, _ -> i !in drop }.joinToString("\n"))
-            changed++
+    /** [lines] without the patch steps of uploads that are not in [keep] (our permission line goes with the last one). */
+    private fun remove(lines: List<String>, keep: Set<String>): List<String> {
+        val all = steps(lines).filter(::isPatch)
+        val gone = all.filter { it.input("name") !in keep }
+        if (gone.isEmpty()) return lines
+        val drop = HashSet<Int>()
+        for (s in gone) {
+            drop += s.start until s.end
+            var up = s.start - 1
+            while (up >= 0 && lines[up].trim().startsWith("#") && lines[up].contains("patch", ignoreCase = true)) drop += up--
+            if (s.end < lines.size && lines[s.end].trim() == "# kodex-patch:end") drop += s.end
+            // The blank line that came with the step.
+            if (up >= 0 && lines[up].isBlank()) drop += up
         }
-        return changed
+        if (gone.size == all.size) lines.forEachIndexed { i, l -> if (l.trim().endsWith("# kodex-patch")) drop += i }
+        return lines.filterIndexed { i, _ -> i !in drop }
     }
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
 /** The device does not have enough free space for this download (checked before it starts). */
@@ -91,14 +92,18 @@ class ApkDownloader(baseDir: File) {
         repo: GitHubRepository,
         artifact: GhArtifact,
         installed: List<File>,
+        onApplying: () -> Unit = {},
         onProgress: (Long, Long) -> Unit,
     ): Patched? = withContext(Dispatchers.IO) {
         lastPatchMissed = false
+        lastPatchError = null
         val target = File(dir, "a${artifact.id}__${safeLabel(artifact.name)}.apk")
         val part = File(dir, target.name + ".patching")
         var zip: File? = null
         try {
-            val (hasPatches, found) = findPatch(repo, artifact, installed)
+            // Usually already known from the card, so the download starts at once.
+            val known = foundPatches[artifact.id]?.takeIf { it.ref.isFile && cachedSha(it.ref) == it.sha }
+            val (hasPatches, found) = if (known != null) true to known else findPatch(repo, artifact, installed)
             if (found == null) {
                 lastPatchMissed = hasPatches
                 return@withContext null
@@ -110,6 +115,7 @@ class ApkDownloader(baseDir: File) {
                 val entry = z.getEntry("$sha.kdp")?.takeIf { it.size <= MAX_PATCH_BYTES } ?: return@withContext null
                 z.getInputStream(entry).use { it.readBytes() }
             }
+            onApplying()
             ApkPatch.apply(ref, bytes, part)
             target.delete()
             if (!part.renameTo(target)) return@withContext null
@@ -117,7 +123,9 @@ class ApkDownloader(baseDir: File) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            null // the full download takes over and reports its own errors
+            // The full download takes over; say why the patch was not used.
+            lastPatchError = (e.message ?: e.javaClass.simpleName).take(100)
+            null
         } finally {
             part.delete()
             zip?.delete()
@@ -126,6 +134,10 @@ class ApkDownloader(baseDir: File) {
 
     /** The build had patches, but none starting from an APK on this phone (the last [tryPatch]). */
     @Volatile var lastPatchMissed: Boolean = false
+        private set
+
+    /** Why the last [tryPatch] gave up on a patch it had found. */
+    @Volatile var lastPatchError: String? = null
         private set
 
     class Patched(val apk: File, val patchBytes: Long)
@@ -139,13 +151,22 @@ class ApkDownloader(baseDir: File) {
             .filter { it.name.startsWith(prefix) && it.runId == artifact.runId && !it.expired }
             .associateBy { it.name.removePrefix(prefix) }
         if (patches.isEmpty()) return false to null
-        for (ref in (listCached().map { it.file } + installed).filter { it.isFile && it.canRead() }) {
-            val sha = ApkPatch.sha256(ref)
+        for (ref in (installed + listCached().map { it.file }).filter { it.isFile && it.canRead() }) {
+            val sha = cachedSha(ref)
             val patch = patches[sha.take(16)] ?: continue
-            return true to FoundPatch(ref, sha, patch)
+            val found = FoundPatch(ref, sha, patch)
+            foundPatches[artifact.id] = found
+            return true to found
         }
         return true to null
     }
+
+    private val foundPatches = ConcurrentHashMap<Long, FoundPatch>()
+    private val shas = ConcurrentHashMap<String, String>()
+
+    /** Hashing an APK takes a moment; the same unchanged file is hashed once. */
+    private fun cachedSha(file: File): String =
+        shas.getOrPut("${file.path}:${file.length()}:${file.lastModified()}") { ApkPatch.sha256(file) }
 
     /** Download size of the update when [artifact] can be installed from a patch, else null. */
     suspend fun patchSize(repo: GitHubRepository, artifact: GhArtifact, installed: List<File>): Long? =

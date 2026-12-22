@@ -117,15 +117,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # kodex-patch:start
-      - name: Update patches
-        continue-on-error: true
-        uses: ./.github/actions/apk-patch
-        with:
-          name: kodex-armeabi-v7a-${{ env.SHORT_SHA }}
-          apk: app/build/outputs/apk/signed/kodex-armeabi-v7a*.apk
-      # kodex-patch:end
-
       - name: Upload universal APK
         uses: actions/upload-artifact@v4
         with:
@@ -133,12 +124,3 @@ jobs:
           path: app/build/outputs/apk/signed/kodex-universal*.apk
           if-no-files-found: error
           retention-days: 14
-
-      # kodex-patch:start
-      - name: Update patches
-        continue-on-error: true
-        uses: ./.github/actions/apk-patch
-        with:
-          name: kodex-universal-${{ env.SHORT_SHA }}
-          apk: app/build/outputs/apk/signed/kodex-universal*.apk
-      # kodex-patch:end

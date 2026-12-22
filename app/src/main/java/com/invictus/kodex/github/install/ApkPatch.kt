@@ -1,6 +1,7 @@
 package com.invictus.kodex.github.install
 
 import android.content.Context
+import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.File
@@ -8,6 +9,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.security.MessageDigest
+import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
 
 /**
@@ -60,7 +62,10 @@ object ApkPatch {
         ) {
             throw IOException("Damaged patch file")
         }
-        fun stream(from: Int, len: Int) = DataInputStream(InflaterInputStream(ByteArrayInputStream(patch, from, len)))
+        // Big buffers: the default 512 bytes makes applying noticeably slower.
+        fun stream(from: Int, len: Int) = DataInputStream(
+            BufferedInputStream(InflaterInputStream(ByteArrayInputStream(patch, from, len), Inflater(), CHUNK), CHUNK),
+        )
         val ctrl = stream(start, ctrlLen)
         val diff = stream(start + ctrlLen, diffLen)
         val extra = stream(start + ctrlLen + diffLen, extraLen)

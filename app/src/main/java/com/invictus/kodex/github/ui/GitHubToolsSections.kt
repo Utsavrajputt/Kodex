@@ -269,9 +269,13 @@ fun ApkCard(
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 found != null -> {
-                    ApkCardHeader(found.variants.size, found.variants.sumOf { it.sizeBytes })
+                    // Where a patch fits, the card shows what will really be downloaded.
+                    val patchSizes by produceState(emptyMap<Long, Long>(), found.variants.map { it.id }) {
+                        value = found.variants.mapNotNull { a -> tools.patchSize(a)?.let { a.id to it } }.toMap()
+                    }
+                    ApkCardHeader(found.variants.size, found.variants.sumOf { patchSizes[it.id] ?: it.sizeBytes })
                     found.variants.forEach { a ->
-                        ApkVariant(a, found.candidate.universal, state, tools, projectPath, ownerLogin, busy)
+                        ApkVariant(a, found.candidate.universal, state, tools, projectPath, ownerLogin, busy, patchSizes[a.id])
                     }
                 }
                 fallbackLocal != null -> {
@@ -434,6 +438,7 @@ private fun ApkVariant(
     projectPath: String,
     ownerLogin: String?,
     busy: Boolean,
+    patchBytes: Long? = null,
 ) {
     val p = ghPalette()
     val context = LocalContext.current
@@ -442,9 +447,8 @@ private fun ApkVariant(
     val ready = state.ready?.takeIf { it.fromApkCard && it.artifactId == a.id }
     // Freshly downloaded but not yet listed: same buttons, no details panel.
     val justDownloaded = ready?.let { DownloadedApk(it.artifactId, it.artifactName, it.file, it.file.length(), System.currentTimeMillis()) }
-    val patchBytes by produceState<Long?>(null, a.id) { value = tools.patchSize(a) }
-    val size = Formatter.formatShortFileSize(context, a.sizeBytes) +
-        patchBytes?.let { " (" + stringResource(R.string.gh_patch_size, Formatter.formatShortFileSize(context, it)) + ")" }.orEmpty()
+    val size = patchBytes?.let { stringResource(R.string.gh_patch_size, Formatter.formatShortFileSize(context, it)) }
+        ?: Formatter.formatShortFileSize(context, a.sizeBytes)
     val facts = listOf(a.shortSha, size, a.createdAt?.let { timeAgoOrDate(it) }.orEmpty())
         .filter { it.isNotBlank() }.joinToString(" \u2022 ")
     val installed = local ?: justDownloaded
