@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.invictus.kodex.ui.adaptive.AdaptiveTwoPaneLayout
 import com.invictus.kodex.ui.adaptive.isTabletLayout
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -108,7 +107,7 @@ import com.invictus.kodex.feature.project.ProjectsViewModel
 import com.invictus.kodex.feature.workspace.FileTreeEvent
 import com.invictus.kodex.feature.workspace.FileTreeViewModel
 import com.invictus.kodex.ui.icons.XIcons
-import com.invictus.kodex.ui.theme.BrandFontFamily
+import com.invictus.kodex.ui.theme.WordmarkFontFamily
 import com.invictus.kodex.ui.theme.ThemeSettings
 import com.invictus.kodex.ui.theme.AppTheme
 import kotlinx.coroutines.launch
@@ -296,37 +295,11 @@ fun HomeScreen(
                                 .widthIn(max = 480.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Button(
-                                    onClick = { showProjectSheet = true },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(XIcons.FolderOpen, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.home_open_project))
-                                }
-                                FilledTonalButton(
-                                    onClick = { showFileSheet = true },
-                                    shape = RoundedCornerShape(14.dp),
-                                    contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.width(56.dp),
-                                ) {
-                                    Icon(XIcons.InsertDriveFile, contentDescription = stringResource(R.string.menu_open_file))
-                                }
-                                FilledTonalButton(
-                                    onClick = { showNewSheet = true },
-                                    shape = RoundedCornerShape(14.dp),
-                                    contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.width(56.dp),
-                                ) {
-                                    Icon(XIcons.Add, contentDescription = stringResource(R.string.home_new_project))
-                                }
-                            }
+                            HomeActions(
+                                onOpenProject = { showProjectSheet = true },
+                                onOpenFile = { showFileSheet = true },
+                                onNewProject = { showNewSheet = true },
+                            )
                         }
                     }
                 },
@@ -416,37 +389,11 @@ fun HomeScreen(
                                     .padding(top = HomeSectionGap, bottom = HomeSectionGap - 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Button(
-                                        onClick = { showProjectSheet = true },
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Icon(XIcons.FolderOpen, contentDescription = null)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.home_open_project))
-                                    }
-                                    FilledTonalButton(
-                                        onClick = { showFileSheet = true },
-                                        shape = RoundedCornerShape(14.dp),
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.width(56.dp),
-                                    ) {
-                                        Icon(XIcons.InsertDriveFile, contentDescription = stringResource(R.string.menu_open_file))
-                                    }
-                                    FilledTonalButton(
-                                        onClick = { showNewSheet = true },
-                                        shape = RoundedCornerShape(14.dp),
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.width(56.dp),
-                                    ) {
-                                        Icon(XIcons.Add, contentDescription = stringResource(R.string.home_new_project))
-                                    }
-                                }
+                                HomeActions(
+                                    onOpenProject = { showProjectSheet = true },
+                                    onOpenFile = { showFileSheet = true },
+                                    onNewProject = { showNewSheet = true },
+                                )
                             }
                         }
                     }
@@ -552,6 +499,29 @@ fun HomeScreen(
     }
 }
 
+/** Open Project at its natural size, centred, with the square open-file and new-project buttons. */
+@Composable
+private fun HomeActions(onOpenProject: () -> Unit, onOpenFile: () -> Unit, onNewProject: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(onClick = onOpenProject, shape = shape) {
+            Icon(XIcons.FolderOpen, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.home_open_project))
+        }
+        FilledTonalIconButton(onClick = onOpenFile, shape = shape) {
+            Icon(XIcons.InsertDriveFile, contentDescription = stringResource(R.string.menu_open_file))
+        }
+        FilledTonalIconButton(onClick = onNewProject, shape = shape) {
+            Icon(XIcons.Add, contentDescription = stringResource(R.string.home_new_project))
+        }
+    }
+}
+
 /** Round tonal 44dp button used for the header's search / settings actions. */
 /**
  * The "Kodex" wordmark. The gradient is painted over the glyphs (SrcIn) instead of being a text-style
@@ -566,10 +536,10 @@ private fun Wordmark(text: String) {
         maxLines = 1,
         softWrap = false,
         style = MaterialTheme.typography.titleLarge.copy(
-            fontFamily = BrandFontFamily,
+            fontFamily = WordmarkFontFamily,
             fontSize = 34.sp,
             lineHeight = 40.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
         ),
         modifier = Modifier

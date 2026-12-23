@@ -12,6 +12,7 @@ pick the matching section as the GitHub Release notes.
 
 ### Changed
 
+- **Home:** new wordmark font, and Open Project is back to its compact centred size beside the open-file and new-project buttons.
 - **Apply zip:** the applied files are now staged automatically when the project's Git screen opens. Undo also unstages them.
 
 ## [1.4.0] - 2026-12-23

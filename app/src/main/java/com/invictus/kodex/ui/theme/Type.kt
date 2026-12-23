@@ -12,5 +12,5 @@ internal val KodexTypography = Typography()
 /** Monospace family for code-ish UI (paths, diffs, commit hashes). The editor has its own font setting. */
 val CodeFontFamily: FontFamily = FontFamily.Monospace
 
-/** Brand wordmark font (home header). To change it, drop a .ttf in res/font and swap the resource here. */
-val BrandFontFamily: FontFamily = FontFamily(Font(R.font.space_grotesk_semibold, weight = FontWeight.SemiBold))
+/** Home wordmark only: Poppins Bold, subset to printable ASCII. */
+val WordmarkFontFamily: FontFamily = FontFamily(Font(R.font.poppins_bold_wordmark, weight = FontWeight.Bold))
