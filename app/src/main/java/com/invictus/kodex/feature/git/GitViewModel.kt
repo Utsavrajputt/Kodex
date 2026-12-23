@@ -266,6 +266,7 @@ class GitViewModel(
             GitEvent.ResumeRefresh -> refresh("resume")
             GitEvent.StageAll -> stage(null)
             GitEvent.UnstageAll -> unstage(null)
+            is GitEvent.StageApplied -> stageApplied(event.paths)
             is GitEvent.Stage -> stage(event.path)
             is GitEvent.Unstage -> unstage(event.path)
             is GitEvent.RequestDiscard ->
@@ -530,6 +531,33 @@ class GitViewModel(
                 is GitResult.Ok -> applyLocalStage(path)
                 is GitResult.Err -> _uiState.update { it.copy(error = result.error) }
             }
+        }
+    }
+
+    /**
+     * Asks for a fresh status first: the one on screen predates the apply. Only changed paths are
+     * staged, so ignored files stay out and conflicts are not marked resolved by accident.
+     */
+    private fun stageApplied(paths: List<String>) {
+        viewModelScope.launch(io) {
+            val wanted = paths.toHashSet()
+            val result = withOpProgress(R.string.git_progress_staging) {
+                when (val status = session.status()) {
+                    is GitResult.Ok -> {
+                        val changed = status.value.changes
+                            .filter {
+                                it.repoRelativePath in wanted &&
+                                    it.unstaged != GitWorkingState.NONE && it.unstaged != GitWorkingState.CONFLICT
+                            }
+                            .map { it.repoRelativePath }
+                        if (changed.isEmpty()) GitResult.Ok(Unit)
+                        else session.stagePaths(changed) { done, total -> reportProgress(done, total) }
+                    }
+                    is GitResult.Err -> status
+                }
+            }
+            if (result is GitResult.Err) _uiState.update { it.copy(error = result.error) }
+            refresh()
         }
     }
 

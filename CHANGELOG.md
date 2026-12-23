@@ -10,19 +10,31 @@ pick the matching section as the GitHub Release notes.
 
 ## [Unreleased]
 
-**Apply zip, reworked.** It is now a compact bottom sheet with a **Git** button on top. Commit and push moved out of it: use Source Control, where the zip's commit message is filled in. New settings under Settings → Workspace: turn Apply zip off, open the Git screen after applying (off by default), and *Just replace files* (no review).
+### Changed
+
+- **Apply zip:** the applied files are now staged automatically when the project's Git screen opens. Undo also unstages them.
+
+## [1.4.0] - 2026-12-23
 
 **Native git, faster and clearer.** Git now runs on a real bundled `git` binary for almost everything — status, diffs, commits, merges, rebases, stash and HTTPS fetch / pull / push / clone — with JGit kept as an automatic fallback. Alongside it: a redesigned Git logs screen, a smarter *Add remote*, a History author filter and several editor and dialog fixes.
 
 ### ✨ Highlights
+- 🗜️ **Apply zip** — share or open a zip of changed files with Kodex: a half-height sheet opens over the app you shared from, shows the diffs and applies them to your project, with undo and a *Git* button.
 - 📦 **Patch updates** — a build can now upload small update patches next to its APK (`.github/actions/apk-patch`, already used by Kodex's own workflow). Installing from the GitHub screen then downloads only the patch, rebuilds the APK from the one on the phone and verifies it by SHA-256; without a matching patch the full APK is downloaded as before.
-- ⚡ **Native git** — a bundled git 2.47.1 (arm64) does the heavy lifting. Same screens, same results, noticeably faster on big repositories. If it can't start (or the native edition is off), Kodex silently uses JGit as before.
+- ⚡ **Native git** — a bundled git 2.47.1 (arm64) does the heavy lifting. Same screens, same results, noticeably faster on big repositories. If it can't start, Kodex silently uses JGit as before.
 - 🔗 **Smarter *Add remote*** — pick `upstream`, `origin`, `backup` or `mirror` from a drop-down, or type any name. A GitHub fork pre-fills its parent as `upstream`.
 - 📜 **Git logs, redesigned** — one card per operation with status, duration bar, filters and a summary. Merge conflicts show as *Conflict*, not as failures.
 - 👤 **History by author** — choose an author chip to see only that person's commits.
 - 🔀 **Safer conflict resolution** — the *Resolve* bar now appears the moment a conflicted file opens, and *Mark resolved* warns if conflict markers are still in the file.
 
 ### ✨ Added
+
+#### 🗜️ Apply zip
+- 📤 **Share or *Open with*** — the project is matched from the zip's name and paths, and you can switch it before applying. Nothing is written until you tap *Apply*.
+- 🔎 **Review first** — a collapsed list of new, modified, deleted and renamed files with per-file diffs. Files with uncommitted changes start unticked.
+- 📝 **Optional `kodex-apply.json`** in the zip can list files to delete or rename and carry a commit message, which is filled in on the Git screen.
+- ↩️ **Undo** the last apply from the sheet or from the Git screen's snackbar, as long as it has not been committed.
+- ⚙️ **Settings → Workspace → Apply zip** — turn the feature off, *Open Git screen after apply* (off by default), or *Just replace files*, which writes with no review (including over uncommitted changes) and can match the project, use the last opened one or ask.
 
 #### 🌿 Git
 - ⚡ **Native git operations** — status, log, tags, stage-all / unstage-all, branch switch and ahead/behind counts, plus (new in this release) file and commit diffs, commit and amend, reset (soft / mixed / hard), discard, merge, rebase (continue / skip / abort), cherry-pick, stash (push / list / apply / drop), fetch, pull and push, and HTTPS clone. Progress, cancel and error messages are the same as with JGit.
@@ -34,6 +46,10 @@ pick the matching section as the GitHub Release notes.
 - 👤 **Author filter in History** — in *Author* mode, an *All* chip plus one chip per author with commit counts. Pick one to see only their commits; tap it again, or *All*, to go back to the grouped view.
 - ⚠️ **Marker warning before staging a conflict** — *Mark resolved* and *Mark all resolved* list files that still contain `<<<<<<<` / `=======` / `>>>>>>>` lines, with a *Mark resolved anyway* option.
 
+#### 🐙 GitHub
+- 🧹 **More cleanup filters** — pick *Skipped* runs, or only *Scheduled* (cron) runs.
+- 🎛️ **Choose patch builds** — per project, pick which APK uploads get update patches; if a patch fails, the full APK is downloaded instead.
+
 #### 📜 Git logs
 - 🗂️ **Cards instead of text lines** — status badge, operation, duration, and a bar scaled to the slowest visible entry. Tap a card for lock wait, run time, trigger, branch, repository and the full error.
 - 🔎 **Filters and summary** — All, Failed, Conflicts, Slow (1 s or more), Native and JGit, plus the number of operations, failures, slowest and average time.
@@ -42,6 +58,11 @@ pick the matching section as the GitHub Release notes.
 - 🟠 **Conflict badge** — a native merge, rebase, cherry-pick or stash-apply that stops on conflicts is shown as *Conflict* (amber). That is a normal outcome, not an error.
 
 ### 🔄 Changed
+- 📦 **Artifacts list** shows the newest builds from any workflow (up to 6), not only the latest one.
+- 📑 **Editor tabs** scroll the selected tab fully into view.
+- 🏷️ **File type badges** scale their text to fit at any system font size.
+- 🤖 **AI consent switch** is shown only while AI is enabled, in a new place in AI settings.
+- 👁️ The hidden-files menu item has a shorter label.
 - 🪟 **Wait dialog** (*Resetting…*, *Merging…*, …) is a compact card with an icon, a live elapsed timer, and a rounded progress bar (with count and % when known).
 - 🌿 **New branch dialog** — cleaner layout, a name check as you type (duplicate names and names git rejects are explained, and *New branch* stays disabled), a *Checkout* switch, and the keyboard's *Done* key creates the branch.
 - 🧩 **Conflict block sheet** — the *Edit…* button is gone; choose *Ours*, *Theirs* or *Both*. Ours and theirs are shown as colored code cards, and the buttons sit in three lines: *Accept ours* | *Accept theirs*, then *Accept both* on its own line, then *Cancel* below it.
@@ -68,7 +89,7 @@ pick the matching section as the GitHub Release notes.
 
 ### 📝 Notes
 - **Still on JGit (on purpose):** SSH remotes, per-file stage / unstage, creating and deleting branches, per-file conflict resolution, and a detached HEAD. These keep working exactly as before.
-- Native git is the same app behaviour, not a new mode: if you ever suspect it, switching the native edition off returns everything to JGit.
+- Native git is bundled for arm64 only; other devices use JGit.
 - The *Conflict* label in Git logs is shown for native git entries; operations that run on JGit keep their previous label.
 
 ## [1.3.0] - 2026-12-05

@@ -21,7 +21,8 @@
     <string name="zip_need_storage">Kodex needs All files access to change project files.</string>
     <string name="zip_grant">Allow access</string>
     <string name="zip_open_git">Git</string>
-    <string name="zip_files">Files: %1$d</string>
+    <string name="zip_changes">Files changed: %1$d</string>
+    <string name="zip_dirty_skipped">Unticked, uncommitted changes: %1$d</string>
     <string name="zip_applied">Files applied: %1$d</string>
     <string name="zip_applied_from">Files applied: %1$d (%2$s)</string>
     <string name="zip_pick_project">Choose the project to write into</string>

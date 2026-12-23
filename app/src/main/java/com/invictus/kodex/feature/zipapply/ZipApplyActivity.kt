@@ -44,27 +44,27 @@ class ZipApplyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (!ZipPrefs.enabled) {
-            finish()
+            finishAndRemoveTask()
             return
         }
         val uri = if (intent.action == Intent.ACTION_SEND) {
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         } else intent.data
         if (uri == null) {
-            finish()
+            finishAndRemoveTask()
             return
         }
         val permission = (application as KodexApp).container.storagePermission
         storageGranted = permission.isGranted()
         if (storageGranted) viewModel.load(uri)
         setContent {
-            KodexTheme {
+            KodexTheme(paintSystemBars = false) {
                 if (storageGranted) {
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     LaunchedEffect(state.leaveForGit) { if (state.leaveForGit) showGit() }
-                    ZipApplySheet(state, viewModel, onClose = ::finish)
+                    ZipApplySheet(state, viewModel, onClose = ::finishAndRemoveTask)
                 } else {
-                    ZipSheetFrame(busy = false, onClose = ::finish) {
+                    ZipSheetFrame(busy = false, onClose = ::finishAndRemoveTask) {
                         Column(
                             Modifier.fillMaxWidth().padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -88,7 +88,16 @@ class ZipApplyActivity : ComponentActivity() {
             Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         )
-        finish()
+        finishAndRemoveTask()
+    }
+
+    /** Leaving the sheet closes it for good: no card in Recents, and no stale zip on the next share. */
+    override fun onStop() {
+        super.onStop()
+        // Stay alive for rotation, the storage-permission trip and a write still in progress.
+        if (!isChangingConfigurations && !isFinishing && storageGranted && !viewModel.state.value.busy) {
+            finishAndRemoveTask()
+        }
     }
 
     override fun onResume() {

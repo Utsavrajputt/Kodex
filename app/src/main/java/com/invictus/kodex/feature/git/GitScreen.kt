@@ -122,7 +122,7 @@ fun GitScreen(
         val zip = zipApplied?.takeIf { it.projectPath == projectPath } ?: return@LaunchedEffect
         ZipHandoff.applied.value = null
         zip.message?.let(viewModel::prefillCommitMessage)
-        viewModel.onEvent(GitEvent.Refresh)
+        viewModel.onEvent(GitEvent.StageApplied(zip.paths))
         // Launched in [scope]: clearing the hand-off above restarts this effect.
         scope.launch {
             val result = snackbarHostState.showSnackbar(

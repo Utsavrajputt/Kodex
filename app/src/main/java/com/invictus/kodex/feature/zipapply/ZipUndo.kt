@@ -38,6 +38,12 @@ object ZipUndo {
             error(context.getString(R.string.zip_undo_committed))
         }
         val skipped = withContext(Dispatchers.IO) { store.undo() }
+        // The apply may have been staged; an undone file must not stay in the index.
+        if (File(info.root, ".git").isDirectory) {
+            withSession(context, File(info.root)) { session ->
+                (info.paths - skipped.toSet()).forEach { session.unstage(it) }
+            }
+        }
         return if (skipped.isEmpty()) context.getString(R.string.zip_undone)
         else context.getString(R.string.zip_undone_skipped, skipped.joinToString())
     }

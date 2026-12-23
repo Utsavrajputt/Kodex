@@ -1138,6 +1138,9 @@
             android:exported="true"
             android:label="@string/zip_entry_label"
             android:theme="@style/Theme.Kodex.Sheet"
+            android:taskAffinity=""
+            android:autoRemoveFromRecents="true"
+            android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

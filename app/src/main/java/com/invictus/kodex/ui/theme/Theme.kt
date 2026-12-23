@@ -20,6 +20,8 @@ fun KodexTheme(
     appTheme: AppTheme = ThemeSettings.theme,
     themeMode: ThemeMode = ThemeSettings.mode,
     isAmoled: Boolean = ThemeSettings.amoled,
+    /** False for overlays drawn over another app, whose system bars must stay as they are. */
+    paintSystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
@@ -31,7 +33,7 @@ fun KodexTheme(
     val colorScheme = resolveKodexColorScheme(context, appTheme, darkTheme, isAmoled)
 
     val view = LocalView.current
-    if (!view.isInEditMode) {
+    if (paintSystemBars && !view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.surface.toArgb()

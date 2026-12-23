@@ -18,13 +18,13 @@
 </p>
 
 > [!NOTE]
-> **Kodex 1.3.0 is out — a Tools hub, git-aware AI and background-safe git actions.** Grab the APK for your phone
+> **Kodex 1.4.0 is out — native git, a new Apply zip sheet and patch updates.** Grab the APK for your phone
 > from the [latest release](https://github.com/Utsavrajputt/Kodex/releases/latest) — see
 > [APK variants](#-apk-variants) if you're not sure which one — and read what's new in
 > [CHANGELOG.md](CHANGELOG.md).
 
 > [!IMPORTANT]
-> **⏸️ Development is paused for about six months** (until roughly **May 2027**). 1.3.0 is the last planned feature release before the break. Kodex stays fully usable — new features and non-critical fixes will wait, and issue replies may be slow.
+> **⏸️ Development is paused for about six months** (until roughly **May 2027**). 1.4.0 is the last planned feature release before the break. Kodex stays fully usable — new features and non-critical fixes will wait, and issue replies may be slow.
 
 > [!WARNING]
 > **🛡️ Google Play Protect may say "Harmful app blocked" when you install Kodex.** It is a false positive (Kodex is installed from GitHub, not the Play Store, and it can install APKs — always with your confirmation). See [Installing & Play Protect](#-installing--play-protect) for the 4-step fix.
@@ -76,7 +76,7 @@ matters on a phone: **editing code and managing it with Git**. Building and runn
 left to GitHub Actions, a PC or — if you want a shell on the phone — the separate **Termux** app, which Kodex can
 hand your project folder to (optional, off by default, nothing bundled). That is a different (and much heavier) problem.
 
-**What's new in 1.3.0** — a **Tools hub** (keystore generator, file splitter, image tracer), an AI that can **read and operate Git with your approval**, a plain-language **Reflog** screen, **hunk-only diff editing**, and **push / pull / fetch that keep running** when you leave the app. Full list in the [changelog](CHANGELOG.md).
+**What's new in 1.4.0** — **native git** for much faster source control, **Apply zip** as a half-height sheet over the app you share from, **patch updates** that download only what changed, redesigned **Git logs** and an **author filter** in History. Full list in the [changelog](CHANGELOG.md).
 
 ---
 
@@ -91,6 +91,7 @@ hand your project folder to (optional, off by default, nothing bundled). That is
 | **File operations** | Create, rename, delete, move, copy and numbered duplicate, all from a long-press menu |
 | **Git status stripe** | Coloured marker per file/folder — modified, added, untracked, conflicted |
 | **Open with Kodex** | Appears in other apps' "Open with" for 145 file extensions and well-known names (`LICENSE`, `NOTICE`, `.gitignore`, `.editorconfig`, …), also inside dotted folders like `.Modxzone` |
+| **Apply zip** | Share or open a zip of changed files: review the diffs in a bottom sheet, apply, undo, or jump to the Git screen. *Just replace files* skips the review. Configure or turn off in Settings → Workspace |
 | **Open Project sheet** | Search, type a path by hand, or browse folders with editable shortcuts |
 | **Recent projects** | Home and *All projects* lists with search and sort. Per-project menu: **pin to top**, **rename**, **delete** (with confirmation), **project info** (size, files, last modified/opened, Git branch), copy path, remove from recents |
 | **Backup as ZIP** | One-tap project backup from the recents menu |
@@ -169,9 +170,10 @@ Open it from the workspace menu. It reuses the token you already saved for Git �
 | **Run details** | Commit header, live steps with per-job progress and **live step timers**, copyable logs and an error excerpt |
 | **Run workflow** | Workflow and branch pickers; inputs are read from the workflow YAML (raw key/value editor as fallback) |
 | **Latest APK card** | Newest successful ARM64 build: download with progress, speed/ETA and pause/resume, signature/ABI/version checks, then **Install / Update / Open** — installs only after you tap |
+| **Patch updates** | Optional per project: builds upload small patches, and installing downloads only the difference, verified by SHA-256; falls back to the full APK |
 | **ARM64 builds** | Recent projects' ARM64 artifacts, newest first, with direct download and install |
 | **Artifacts & deployments** | Install, save to a folder or delete |
-| **Cleanup** | Runs, deployments and artifacts with filters and a preview; rate-limit-aware, keeps going in the background, never preselects the newest successful build |
+| **Cleanup** | Runs, deployments and artifacts with filters (including skipped and scheduled runs) and a preview; rate-limit-aware, keeps going in the background, never preselects the newest successful build |
 | **Notifications** | Live progress and results for downloads, installs, cleanup and workflow dispatch, plus build notifications that open the run |
 | **Download controls** | **Pause / Resume / Cancel** on the APK download notification; pause keeps the partial file and resume continues from it |
 | **Copy error / log** | Failed-build notifications have *Copy error* and *Copy log* buttons that work without opening the app |
@@ -363,7 +365,7 @@ If the warning shows **More details → Install anyway**, you can use that inste
 ## ⏸️ Project status
 
 > [!IMPORTANT]
-> Active development is **paused for about six months** (until roughly May 2027). Kodex 1.3.0 is the last planned feature release before the break. Existing features keep working; new features and non-critical fixes will wait, and issue replies may be slow.
+> Active development is **paused for about six months** (until roughly May 2027). Kodex 1.4.0 is the last planned feature release before the break. Existing features keep working; new features and non-critical fixes will wait, and issue replies may be slow.
 
 ---
 
@@ -407,7 +409,7 @@ to `main` runs `.github/workflows/android-build.yml` and uploads the signed APKs
 Two tag-triggered workflows build signed APKs and publish them to GitHub Releases, with SHA-256
 checksums and notes pulled from `CHANGELOG.md`:
 
-- **`.github/workflows/release.yml`** — stable releases, tags matching `vX.Y.Z` (e.g. `v1.3.0`, the current release). The tag must start with a **lowercase** `v` — `V1.3.0` neither triggers the workflow nor passes `version-from-tag.sh`.
+- **`.github/workflows/release.yml`** — stable releases, tags matching `vX.Y.Z` (e.g. `v1.4.0`, the current release). The tag must start with a **lowercase** `v` — `V1.3.0` neither triggers the workflow nor passes `version-from-tag.sh`.
 - **`.github/workflows/prerelease.yml`** — pre-releases, tags matching `vX.Y.Z-suffix` (e.g.
   `v1.3.0-beta.1`, `v1.3.0-rc.2`). The GitHub Release is flagged **Pre-release** automatically.
 
@@ -433,12 +435,12 @@ To cut a release:
 
    ```bash
    # stable
-   git tag v1.3.0
-   git push origin v1.3.0
+   git tag v1.4.0
+   git push origin v1.4.0
 
    # pre-release
-   git tag v1.3.0-beta.1
-   git push origin v1.3.0-beta.1
+   git tag v1.4.0-beta.1
+   git push origin v1.4.0-beta.1
    ```
 
 3. The matching job publishes the GitHub Release with all three APKs attached.

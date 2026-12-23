@@ -186,7 +186,14 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val head = if (s.isRepo) ZipUndo.head(getApplication(), dir) else ""
                 withContext(Dispatchers.IO) { undo.apply(dir, s.zipName, head, chosen) }
-                val applied = AppliedZip(dir.path, s.zipName, chosen.size, contents?.manifest?.commit)
+                val applied = AppliedZip(
+                    dir.path, s.zipName, chosen.flatMap { it.paths }, chosen.size, contents?.manifest?.commit,
+                )
+                // Left for the project's Git screen, however it gets opened; it stages these files.
+                if (s.isRepo) {
+                    val pending = ZipHandoff.applied.value?.takeIf { it.projectPath == dir.path }?.paths.orEmpty()
+                    ZipHandoff.applied.value = applied.copy(paths = (pending + applied.paths).distinct())
+                }
                 _state.update {
                     it.copy(
                         step = ZipStep.APPLIED, busy = false, previousApply = null, applied = applied,
@@ -205,7 +212,6 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         val dir = s.project ?: return
         if (s.busy || !s.isRepo) return
-        ZipHandoff.applied.value = s.applied
         ZipHandoff.openGit.value = dir.path
         _state.update { it.copy(leaveForGit = true) }
     }
@@ -216,6 +222,7 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val note = ZipUndo.undoLast(getApplication())
+                ZipHandoff.applied.value = null
                 if (_state.value.step == ZipStep.APPLIED) {
                     _state.update { it.copy(step = ZipStep.UNDONE, busy = false, applied = null, note = note) }
                 } else {
