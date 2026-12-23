@@ -60,7 +60,7 @@ class SettingsBackup(context: Context) {
     private fun spec(c: BackupCategory): Spec = when (c) {
         BackupCategory.Appearance -> Spec(listOf(PREFS_THEME), Store.Editor) { it in APPEARANCE_KEYS }
         BackupCategory.Editor -> Spec(emptyList(), Store.Editor) { it in EDITOR_KEYS }
-        BackupCategory.Behavior -> Spec(emptyList(), Store.Editor) { it in BEHAVIOR_KEYS }
+        BackupCategory.Behavior -> Spec(listOf(com.invictus.kodex.core.zipapply.ZipPrefs.PREFS), Store.Editor) { it in BEHAVIOR_KEYS }
         // The consent flag is a privacy decision tied to this install, so it is not carried over.
         BackupCategory.Ai -> Spec(listOf(PREFS_AI_SWITCH), Store.Ai) { it != KEY_AI_CONSENT }
         BackupCategory.GitHub -> Spec(emptyList(), Store.GitHub) { true }
@@ -261,6 +261,7 @@ class SettingsBackup(context: Context) {
         val BEHAVIOR_KEYS = setOf(
             "project_sheet_show_hidden", "clone_default_parent", "git_status_polling_enabled",
             "file_tree_show_hidden", "file_tree_hscroll_long_names", "browse_shortcuts",
+            "zip_enabled", "zip_instant", "zip_open_git", "zip_project_mode",
         )
     }
 }

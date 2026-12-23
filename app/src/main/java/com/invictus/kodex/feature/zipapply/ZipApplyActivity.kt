@@ -8,12 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.invictus.kodex.KodexApp
+import com.invictus.kodex.MainActivity
+import com.invictus.kodex.core.zipapply.ZipPrefs
 import com.invictus.kodex.R
 import com.invictus.kodex.core.locale.AppLanguage
 import com.invictus.kodex.ui.theme.KodexTheme
@@ -42,6 +43,10 @@ class ZipApplyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (!ZipPrefs.enabled) {
+            finish()
+            return
+        }
         val uri = if (intent.action == Intent.ACTION_SEND) {
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         } else intent.data
@@ -54,14 +59,14 @@ class ZipApplyActivity : ComponentActivity() {
         if (storageGranted) viewModel.load(uri)
         setContent {
             KodexTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    if (storageGranted) {
-                        val state by viewModel.state.collectAsStateWithLifecycle()
-                        ZipApplyScreen(state, viewModel, onClose = ::finish)
-                    } else {
+                if (storageGranted) {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(state.leaveForGit) { if (state.leaveForGit) showGit() }
+                    ZipApplySheet(state, viewModel, onClose = ::finish)
+                } else {
+                    ZipSheetFrame(busy = false, onClose = ::finish) {
                         Column(
-                            Modifier.fillMaxSize().padding(32.dp),
-                            verticalArrangement = Arrangement.Center,
+                            Modifier.fillMaxWidth().padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(stringResource(R.string.zip_need_storage))
@@ -77,6 +82,14 @@ class ZipApplyActivity : ComponentActivity() {
     }
 
     private var pendingUri: Uri? = null
+
+    private fun showGit() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
+        finish()
+    }
 
     override fun onResume() {
         super.onResume()

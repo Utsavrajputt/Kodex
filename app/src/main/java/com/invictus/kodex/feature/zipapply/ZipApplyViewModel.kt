@@ -8,28 +8,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.invictus.kodex.KodexApp
 import com.invictus.kodex.R
-import com.invictus.kodex.ai.AiRuntime
-import com.invictus.kodex.ai.AiSwitch
-import com.invictus.kodex.ai.Redactor
 import com.invictus.kodex.ai.diff.DiffEngine
 import com.invictus.kodex.ai.diff.DiffLine
 import com.invictus.kodex.ai.diff.LineType
-import com.invictus.kodex.ai.provider.AiEvent
-import com.invictus.kodex.ai.provider.AiException
-import com.invictus.kodex.ai.tasks.CommitMessageTask
-import com.invictus.kodex.core.git.GitRemoteWork
 import com.invictus.kodex.core.git.GitResult
-import com.invictus.kodex.core.git.GitSession
-import com.invictus.kodex.core.git.GitSessionRegistry
-import com.invictus.kodex.core.git.GitTokenCredentialsProvider
-import com.invictus.kodex.core.git.GitWorkOp
-import com.invictus.kodex.core.git.model.GitStageState
-import com.invictus.kodex.core.git.normalizeHost
 import com.invictus.kodex.core.zipapply.ZipApplyEngine
 import com.invictus.kodex.core.zipapply.ZipChange
 import com.invictus.kodex.core.zipapply.ZipContents
-import com.invictus.kodex.core.zipapply.ZipUndoStore
-import com.invictus.kodex.github.notify.GitPushEvents
+import com.invictus.kodex.core.zipapply.ZipPrefs
+import com.invictus.kodex.core.zipapply.ZipProjectMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class ZipStep { LOADING, REVIEW, APPLIED, COMMITTED, PUSHED, UNDONE }
+enum class ZipStep { LOADING, PICK, REVIEW, APPLIED, UNDONE }
 
 /** [diff] is null for binary or very large files. */
 data class ZipItem(
@@ -61,27 +48,25 @@ data class ZipUiState(
     val isRepo: Boolean = false,
     val items: List<ZipItem> = emptyList(),
     val unchanged: Int = 0,
-    val message: String = "",
     val busy: Boolean = false,
-    val generating: Boolean = false,
     val error: String? = null,
     val note: String? = null,
-    /** Files already staged by hand: a commit takes them too. */
-    val extraStaged: Int = 0,
-    val canUndo: Boolean = false,
+    /** Set while the last apply can still be undone from this sheet. */
+    val applied: AppliedZip? = null,
     /** Name of an earlier applied zip that can still be undone. */
     val previousApply: String? = null,
+    val leaveForGit: Boolean = false,
 )
 
 class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as KodexApp).container
-    private val undo = ZipUndoStore(File(app.filesDir, "zip-apply-undo"))
+    private val undo = ZipUndo.store(app)
+    private val instant = ZipPrefs.instant
     private val _state = MutableStateFlow(ZipUiState())
     val state: StateFlow<ZipUiState> = _state.asStateFlow()
 
     private var contents: ZipContents? = null
     private var loadJob: Job? = null
-    private var appliedPaths: List<String> = emptyList()
 
     private fun text(id: Int, vararg args: Any) = getApplication<Application>().getString(id, *args)
 
@@ -94,19 +79,30 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
                     .filter { it.isDirectory }
                 contents = zip
                 val guess = withContext(Dispatchers.IO) { ZipApplyEngine.guess(zip, projects) }
-                val picked = guess?.let { projects[it.index] }
-                    ?: container.projectRepository.latestRecent()?.takeIf { it.isDirectory }
-                    ?: projects.firstOrNull()
+                    ?.let { projects[it.index] }
+                val latest = container.projectRepository.latestRecent()?.takeIf { it.isDirectory }
+                // Instant mode never writes into a project it is only guessing at blindly.
+                val picked = if (!instant) guess ?: latest ?: projects.firstOrNull() else when (ZipPrefs.projectMode) {
+                    ZipProjectMode.AUTO -> guess
+                    ZipProjectMode.LAST -> latest
+                    ZipProjectMode.ASK -> null
+                }
                 _state.update { it.copy(zipName = zip.name, projects = projects) }
-                if (picked == null) {
-                    _state.update { it.copy(step = ZipStep.REVIEW, error = text(R.string.zip_no_project)) }
-                } else {
-                    review(picked)
+                when {
+                    picked != null -> open(picked)
+                    projects.isEmpty() ->
+                        _state.update { it.copy(step = ZipStep.REVIEW, error = text(R.string.zip_no_project)) }
+                    else -> _state.update { it.copy(step = ZipStep.PICK) }
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(step = ZipStep.REVIEW, error = e.message ?: e.javaClass.simpleName) }
             }
         }
+    }
+
+    private suspend fun open(dir: File) {
+        review(dir)
+        if (instant && _state.value.error == null) applySelected()
     }
 
     private fun readZip(uri: Uri): ZipContents {
@@ -120,8 +116,9 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectProject(dir: File) {
-        if (_state.value.busy || _state.value.step != ZipStep.REVIEW) return
-        viewModelScope.launch { review(dir) }
+        val step = _state.value.step
+        if (_state.value.busy || (step != ZipStep.REVIEW && step != ZipStep.PICK)) return
+        viewModelScope.launch { open(dir) }
     }
 
     private suspend fun review(dir: File) {
@@ -129,15 +126,18 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(step = ZipStep.LOADING, project = dir, error = null) }
         try {
             val isRepo = File(dir, ".git").isDirectory
-            val dirtyPaths = if (isRepo) {
-                when (val r = withSession(dir) { it.status() }) {
+            // Instant mode replaces whatever is there, so it needs no status and no diffs.
+            val dirtyPaths = if (isRepo && !instant) {
+                when (val r = ZipUndo.withSession(getApplication(), dir) { it.status() }) {
                     is GitResult.Ok -> r.value.changes.map { it.repoRelativePath }.toSet()
                     is GitResult.Err -> error(r.error.message)
                 }
             } else emptySet()
             val (items, unchanged) = withContext(Dispatchers.IO) {
                 val plan = ZipApplyEngine.plan(zip, dir, ZipApplyEngine.fit(zip, dir).first)
-                plan.changes.map { item(it, dirtyPaths) } to plan.unchanged
+                plan.changes.map {
+                    if (instant) ZipItem(it, null, 0, 0, dirty = false, included = true) else item(it, dirtyPaths)
+                } to plan.unchanged
             }
             val previous = withContext(Dispatchers.IO) { undo.info() }
             _state.update {
@@ -184,69 +184,30 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
-                val head = if (s.isRepo) head(dir) else ""
+                val head = if (s.isRepo) ZipUndo.head(getApplication(), dir) else ""
                 withContext(Dispatchers.IO) { undo.apply(dir, s.zipName, head, chosen) }
-                appliedPaths = chosen.flatMap { it.paths }
-                val extra = if (s.isRepo) {
-                    (withSession(dir) { it.status() } as? GitResult.Ok)?.value?.changes
-                        ?.count { it.staged != GitStageState.NONE && it.repoRelativePath !in appliedPaths } ?: 0
-                } else 0
-                val fromZip = contents?.manifest?.commit
+                val applied = AppliedZip(dir.path, s.zipName, chosen.size, contents?.manifest?.commit)
                 _state.update {
                     it.copy(
-                        step = ZipStep.APPLIED, busy = false, canUndo = true, previousApply = null,
-                        message = fromZip.orEmpty(), extraStaged = extra,
-                        note = if (s.isRepo) null else text(R.string.zip_not_a_repo),
+                        step = ZipStep.APPLIED, busy = false, previousApply = null, applied = applied,
+                        note = text(R.string.zip_applied, chosen.size),
                     )
                 }
-                if (fromZip == null && s.isRepo) generateMessage()
+                if (s.isRepo && ZipPrefs.openGit) openGit()
             } catch (e: Exception) {
                 _state.update { it.copy(busy = false, error = e.message) }
             }
         }
     }
 
-    fun setMessage(value: String) = _state.update { it.copy(message = value) }
-
-    /** Describes only the files that came from this zip; anything secret-looking stays out. */
-    fun generateMessage() {
-        if (_state.value.generating || !AiSwitch.enabled) return
-        val items = _state.value.items.filter { it.included }
-        _state.update { it.copy(generating = true) }
-        viewModelScope.launch {
-            try {
-                val runtime = AiRuntime(getApplication())
-                val globs = runtime.globs()
-                val changes = withContext(Dispatchers.Default) {
-                    buildString {
-                        for (i in items) {
-                            if (length > MAX_PROMPT) break
-                            append(i.change.kind.name).append(' ').append(i.change.path)
-                            i.change.toPath?.let { append(" -> ").append(it) }
-                            append('\n')
-                            if (Redactor.isExcluded(i.change.path, globs)) continue
-                            i.diff?.filter { it.type != LineType.CONTEXT }?.take(MAX_PROMPT_LINES)?.forEach {
-                                append(if (it.type == LineType.ADD) '+' else '-').append(it.text).append('\n')
-                            }
-                        }
-                    }.take(MAX_PROMPT).let { Redactor.scrub(it) }
-                }
-                val (provider, model, key) = runtime.resolve()
-                val out = StringBuilder()
-                CommitMessageTask(provider, key, model).stream(changes, CommitMessageTask.Style.CONVENTIONAL).collect { ev ->
-                    when (ev) {
-                        is AiEvent.Delta -> out.append(ev.text)
-                        AiEvent.Done -> Unit
-                        is AiEvent.Error -> throw AiException(ev.error)
-                    }
-                }
-                val result = out.toString().trim().removePrefix("```").removeSuffix("```").trim()
-                // Never overwrite something typed while the model was answering.
-                _state.update { it.copy(generating = false, message = it.message.ifBlank { result }) }
-            } catch (e: Exception) {
-                _state.update { it.copy(generating = false, error = text(R.string.zip_ai_failed, e.message.orEmpty())) }
-            }
-        }
+    /** Hands over to the Git screen; the activity starts MainActivity and closes. */
+    fun openGit() {
+        val s = _state.value
+        val dir = s.project ?: return
+        if (s.busy || !s.isRepo) return
+        ZipHandoff.applied.value = s.applied
+        ZipHandoff.openGit.value = dir.path
+        _state.update { it.copy(leaveForGit = true) }
     }
 
     fun undoApply() {
@@ -254,126 +215,21 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
-                val info = withContext(Dispatchers.IO) { undo.info() } ?: error(text(R.string.zip_undo_gone))
-                // Once committed, "undo" would only create surprise changes on top of the commit.
-                if (info.head.isNotEmpty() && head(File(info.root)) != info.head) {
-                    withContext(Dispatchers.IO) { undo.clear() }
-                    error(text(R.string.zip_undo_committed))
-                }
-                val skipped = withContext(Dispatchers.IO) { undo.undo() }
-                val note = if (skipped.isEmpty()) text(R.string.zip_undone)
-                else text(R.string.zip_undone_skipped, skipped.joinToString())
+                val note = ZipUndo.undoLast(getApplication())
                 if (_state.value.step == ZipStep.APPLIED) {
-                    _state.update { it.copy(step = ZipStep.UNDONE, busy = false, canUndo = false, note = note) }
+                    _state.update { it.copy(step = ZipStep.UNDONE, busy = false, applied = null, note = note) }
                 } else {
                     // An older apply was undone from the review screen: plan this zip again.
                     _state.update { it.copy(busy = false, note = note, previousApply = null) }
                     _state.value.project?.let { review(it) }
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(busy = false, canUndo = false, previousApply = null, error = e.message) }
+                _state.update { it.copy(busy = false, previousApply = null, applied = null, error = e.message) }
             }
-        }
-    }
-
-    fun commitAndPush() {
-        val s = _state.value
-        val dir = s.project ?: return
-        val message = s.message.trim()
-        if (s.busy || message.isEmpty()) return
-        _state.update { it.copy(busy = true, error = null, note = null) }
-        viewModelScope.launch {
-            val failure = runCatching { commit(dir, message) }.exceptionOrNull()
-            if (failure != null) {
-                _state.update { it.copy(busy = false, error = failure.message) }
-            } else {
-                _state.update { it.copy(step = ZipStep.COMMITTED, canUndo = false) }
-                push(dir)
-            }
-        }
-    }
-
-    private suspend fun commit(dir: File, message: String) = withSession(dir) { session ->
-        val status = when (val r = session.status()) {
-            is GitResult.Ok -> r.value
-            is GitResult.Err -> error(r.error.message)
-        }
-        // A commit now would conclude a merge or rebase with half-resolved state.
-        val snapshot = (session.headSnapshot() as? GitResult.Ok)?.value
-        if (snapshot?.mergeInProgress == true || snapshot?.rebaseInProgress == true) {
-            error(text(R.string.zip_merge_in_progress))
-        }
-        // Only what git reports as changed: ignored files (local.properties and the like) are never staged.
-        val changed = status.changes.map { it.repoRelativePath }.toSet()
-        val stage = appliedPaths.filter { it in changed }
-        if (stage.isEmpty()) error(text(R.string.zip_nothing_to_commit))
-        (session.stagePaths(stage) as? GitResult.Err)?.let { error(it.error.message) }
-        (session.commit(message, false) as? GitResult.Err)?.let { error(it.error.message) }
-        withContext(Dispatchers.IO) { undo.clear() }
-    }
-
-    fun retryPush() {
-        val dir = _state.value.project ?: return
-        if (_state.value.busy) return
-        _state.update { it.copy(busy = true, error = null) }
-        push(dir)
-    }
-
-    /** Runs in [GitRemoteWork], so leaving this screen does not stop the push. */
-    private fun push(dir: File) {
-        GitRemoteWork.launch(R.string.git_work_push, dir) {
-            withSession(dir) { session ->
-                val snapshot = (session.headSnapshot() as? GitResult.Ok)?.value
-                val remotes = (session.listRemotes() as? GitResult.Ok)?.value.orEmpty()
-                val remote = snapshot?.trackingInfo?.remote
-                    ?: remotes.firstOrNull { it.name == "origin" }?.name
-                    ?: remotes.firstOrNull()?.name
-                if (remote == null) {
-                    pushFailed(text(R.string.zip_no_remote))
-                    return@withSession
-                }
-                val host = session.remoteUrl(remote)?.let(::normalizeHost)
-                val credential = host?.let { container.gitCredentialStore.get(it) }
-                if (host != null && credential == null) {
-                    pushFailed(text(R.string.zip_no_token))
-                    return@withSession
-                }
-                val provider = credential?.let { GitTokenCredentialsProvider(it.username, it.token) }
-                when (val r = session.push(remote, provider)) {
-                    is GitResult.Ok -> {
-                        GitPushEvents.emit(dir.path) // starts the build watch and its notification
-                        GitRemoteWork.notifyDone(R.string.git_work_done_push, dir.name, ok = true)
-                        _state.update { it.copy(step = ZipStep.PUSHED, busy = false, error = null) }
-                    }
-                    is GitResult.Err -> {
-                        GitRemoteWork.notifyFailure(
-                            GitWorkOp.PUSH, r.error, dir, remote,
-                            snapshot?.trackingInfo?.branch ?: snapshot?.headName,
-                        )
-                        pushFailed(r.error.message)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun pushFailed(reason: String) = _state.update { it.copy(busy = false, error = reason) }
-
-    private suspend fun head(dir: File): String =
-        withSession(dir) { (it.headSnapshot() as? GitResult.Ok)?.value?.headId.orEmpty() }
-
-    private suspend fun <T> withSession(dir: File, block: suspend (GitSession) -> T): T {
-        val session = GitSessionRegistry.acquire(dir, container.gitGlobalIdentityFile)
-        try {
-            return block(session)
-        } finally {
-            GitSessionRegistry.release(dir)
         }
     }
 
     private companion object {
         const val MAX_DIFF_BYTES = 512 * 1024
-        const val MAX_PROMPT = 12_000
-        const val MAX_PROMPT_LINES = 80
     }
 }

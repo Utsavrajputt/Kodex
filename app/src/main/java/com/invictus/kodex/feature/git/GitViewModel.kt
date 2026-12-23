@@ -720,6 +720,9 @@ class GitViewModel(
      * Typing is always plain text. A single insertion of several characters at once (keyboard
      * clipboard chip, long-press paste) that holds a `git commit -m` snippet runs it instead.
      */
+    /** Commit message shipped inside an applied zip: taken as plain text, never run as a git script. */
+    fun prefillCommitMessage(text: String) = _uiState.update { it.copy(commitMessage = text) }
+
     private fun onCommitMessageChange(text: String) {
         val old = _uiState.value.commitMessage
         val script = if (text.length - old.length >= PASTE_MIN_CHARS) parseGitScript(text) else null

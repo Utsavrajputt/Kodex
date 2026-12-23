@@ -554,6 +554,16 @@ fun KodexNavHost(
         }
     }
 
+    val zipGit by com.invictus.kodex.feature.zipapply.ZipHandoff.openGit.collectAsStateWithLifecycle()
+    LaunchedEffect(zipGit, storageGranted, onboardingCompleted) {
+        val path = zipGit ?: return@LaunchedEffect
+        if (!storageGranted || !onboardingCompleted) return@LaunchedEffect
+        val current = navController.currentBackStackEntry
+        val showing = current?.destination?.route == Routes.GIT && current.arguments?.getString("projectPath") == path
+        if (!showing) navController.navigate(Routes.git(path))
+        com.invictus.kodex.feature.zipapply.ZipHandoff.openGit.value = null
+    }
+
     LaunchedEffect(openGitHubProject, openGitHubRunId, storageGranted, onboardingCompleted) {
         val path = openGitHubProject ?: return@LaunchedEffect
         if (!storageGranted || !onboardingCompleted) return@LaunchedEffect

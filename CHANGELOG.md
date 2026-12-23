@@ -10,6 +10,8 @@ pick the matching section as the GitHub Release notes.
 
 ## [Unreleased]
 
+**Apply zip, reworked.** It is now a compact bottom sheet with a **Git** button on top. Commit and push moved out of it: use Source Control, where the zip's commit message is filled in. New settings under Settings → Workspace: turn Apply zip off, open the Git screen after applying (off by default), and *Just replace files* (no review).
+
 **Native git, faster and clearer.** Git now runs on a real bundled `git` binary for almost everything — status, diffs, commits, merges, rebases, stash and HTTPS fetch / pull / push / clone — with JGit kept as an automatic fallback. Alongside it: a redesigned Git logs screen, a smarter *Add remote*, a History author filter and several editor and dialog fixes.
 
 ### ✨ Highlights

@@ -26,6 +26,7 @@ class KodexApp : Application() {
         com.invictus.kodex.ai.provider.ProviderRegistry.init(this)
         com.invictus.kodex.ai.provider.ModelCatalog.init(this)
         com.invictus.kodex.ai.AiSwitch.init(this)
+        com.invictus.kodex.core.zipapply.ZipPrefs.init(this)
         com.invictus.kodex.core.git.GitRemoteWork.init(this)
         com.invictus.kodex.core.update.UpdateController.init(this)
         com.invictus.kodex.ai.AiFlavor.init(this)

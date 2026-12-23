@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.invictus.kodex.R
 import com.invictus.kodex.core.external.TermuxSetupPrefs
+import com.invictus.kodex.core.zipapply.ZipPrefs
+import com.invictus.kodex.core.zipapply.ZipProjectMode
 import com.invictus.kodex.feature.editor.EditorViewModel
 import com.invictus.kodex.ui.icons.XIcons
 
@@ -108,6 +110,47 @@ fun SettingsBehaviorScreen(
                     checked = fileTreeHScroll,
                     onCheckedChange = viewModel::setFileTreeHScrollLongNames,
                 )
+            }
+
+            SettingsSectionHeader(stringResource(R.string.zip_title))
+            SettingsSectionCard {
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_zip_enabled),
+                    subtitle = stringResource(R.string.settings_zip_enabled_desc),
+                    checked = ZipPrefs.enabled,
+                    onCheckedChange = { ZipPrefs.setEnabled(appContext, it) },
+                )
+                if (ZipPrefs.enabled) {
+                    SettingsDivider()
+                    SwitchSettingRow(
+                        title = stringResource(R.string.settings_zip_open_git),
+                        subtitle = stringResource(R.string.settings_zip_open_git_desc),
+                        checked = ZipPrefs.openGit,
+                        onCheckedChange = { ZipPrefs.setOpenGit(appContext, it) },
+                    )
+                    SettingsDivider()
+                    SwitchSettingRow(
+                        title = stringResource(R.string.settings_zip_instant),
+                        subtitle = stringResource(R.string.settings_zip_instant_desc),
+                        checked = ZipPrefs.instant,
+                        onCheckedChange = { ZipPrefs.setInstant(appContext, it) },
+                    )
+                    if (ZipPrefs.instant) {
+                        listOf(
+                            Triple(ZipProjectMode.AUTO, R.string.settings_zip_auto, R.string.settings_zip_auto_desc),
+                            Triple(ZipProjectMode.LAST, R.string.settings_zip_last, R.string.settings_zip_last_desc),
+                            Triple(ZipProjectMode.ASK, R.string.settings_zip_ask, R.string.settings_zip_ask_desc),
+                        ).forEach { (mode, title, desc) ->
+                            SettingsDivider()
+                            RadioSettingRow(
+                                title = stringResource(title),
+                                subtitle = stringResource(desc),
+                                selected = ZipPrefs.projectMode == mode,
+                                onClick = { ZipPrefs.setProjectMode(appContext, mode) },
+                            )
+                        }
+                    }
+                }
             }
 
             SettingsSectionHeader(stringResource(R.string.settings_group_search))

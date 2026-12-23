@@ -128,6 +128,9 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.settings_find_at_bottom, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_find_at_bottom_desc),
     E(R.string.settings_search_default_strings, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_search_default_strings_desc),
     E(R.string.settings_search_excludes, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_search_excludes_desc),
+    E(R.string.settings_zip_enabled, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_enabled_desc),
+    E(R.string.settings_zip_open_git, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_open_git_desc),
+    E(R.string.settings_zip_instant, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_instant_desc),
     // Keyboard shortcuts
     E(R.string.keybindings_title, C_KEYS, SettingsDest.Keybindings),
     // GitHub

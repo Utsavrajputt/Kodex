@@ -1137,6 +1137,7 @@
             android:name=".feature.zipapply.ZipApplyActivity"
             android:exported="true"
             android:label="@string/zip_entry_label"
+            android:theme="@style/Theme.Kodex.Sheet"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

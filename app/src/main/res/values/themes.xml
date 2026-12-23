@@ -10,4 +10,10 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Apply zip: only the bottom sheet shows, over the app that shared the file. -->
+    <style name="Theme.Kodex.Sheet" parent="Theme.Kodex">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>
