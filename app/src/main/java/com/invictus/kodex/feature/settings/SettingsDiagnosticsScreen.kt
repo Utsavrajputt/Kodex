@@ -35,8 +35,9 @@ fun SettingsDiagnosticsScreen(
     modifier: Modifier = Modifier,
     onOpenTerminalSettings: () -> Unit = {},
     onOpenTermuxSetup: () -> Unit = {},
+    onOpenGitHub: () -> Unit = {},
 ) {
-    val gitStatusPollingEnabled by viewModel.gitStatusPollingEnabled.collectAsStateWithLifecycle()
+    val alwaysShowShortcuts by viewModel.alwaysShowShortcuts.collectAsStateWithLifecycle()
     var showBackup by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -60,13 +61,25 @@ fun SettingsDiagnosticsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            SettingsSectionHeader(stringResource(R.string.settings_group_performance))
+            SettingsSectionCard {
+                CategoryRow(
+                    icon = XIcons.Commit,
+                    chevron = XIcons.ChevronRight,
+                    title = stringResource(R.string.settings_section_github),
+                    subtitle = stringResource(R.string.settings_category_github_desc),
+                    isFirst = true,
+                    isLast = true,
+                    onClick = onOpenGitHub,
+                )
+            }
+
+            SettingsSectionHeader(stringResource(R.string.keybindings_title))
             SettingsSectionCard {
                 SwitchSettingRow(
-                    title = stringResource(R.string.settings_git_status_polling),
-                    subtitle = stringResource(R.string.settings_git_status_polling_desc),
-                    checked = gitStatusPollingEnabled,
-                    onCheckedChange = viewModel::setGitStatusPollingEnabled,
+                    title = stringResource(R.string.settings_always_shortcuts),
+                    subtitle = stringResource(R.string.settings_always_shortcuts_desc),
+                    checked = alwaysShowShortcuts,
+                    onCheckedChange = viewModel::setAlwaysShowShortcuts,
                 )
             }
 

@@ -35,7 +35,6 @@ enum class SettingsCategory {
     Editing,
     Behavior,
     Keybindings,
-    GitHub,
     Ai,
     Diagnostics,
     About,
@@ -43,6 +42,7 @@ enum class SettingsCategory {
 
 private enum class SettingsSubScreen {
     None,
+    GitHub,
     GitHubAccount,
     CrashLogs,
     GitLogs,
@@ -50,7 +50,7 @@ private enum class SettingsSubScreen {
     Terminal,
 }
 
-/** Root of the Settings screen. Order: Appearance, Editor, Workspace, GitHub, AI Assistant, Advanced, About. */
+/** Root of the Settings screen. Order: Appearance, Editor, Workspace, AI Assistant, Advanced, About. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRootScreen(
@@ -79,6 +79,7 @@ fun SettingsRootScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     fun closeSearch() { searching = false; searchQuery = "" }
+    val showShortcuts = showKeyboardShortcuts(effectiveEditorVm)
     androidx.activity.compose.BackHandler(enabled = searching) { closeSearch() }
 
     // A tapped result stores its title (the target row pulses once its screen shows) and opens that screen.
@@ -86,13 +87,17 @@ fun SettingsRootScreen(
         SettingsSearchNavigation.open(title)
         closeSearch()
         if (isTablet) {
-            activeSubScreen = if (dest == SettingsDest.Terminal) SettingsSubScreen.Terminal else SettingsSubScreen.None
+            activeSubScreen = when (dest) {
+                SettingsDest.Terminal -> SettingsSubScreen.Terminal
+                SettingsDest.GitHub -> SettingsSubScreen.GitHub
+                else -> SettingsSubScreen.None
+            }
             selectedCategory = when (dest) {
                 SettingsDest.Appearance -> SettingsCategory.Appearance
                 SettingsDest.Editing -> SettingsCategory.Editing
                 SettingsDest.Behavior -> SettingsCategory.Behavior
                 SettingsDest.Keybindings -> SettingsCategory.Keybindings
-                SettingsDest.GitHub -> SettingsCategory.GitHub
+                SettingsDest.GitHub -> SettingsCategory.Diagnostics
                 SettingsDest.Ai -> SettingsCategory.Ai
                 SettingsDest.Diagnostics, SettingsDest.Terminal -> SettingsCategory.Diagnostics
                 SettingsDest.About -> SettingsCategory.About
@@ -139,6 +144,7 @@ fun SettingsRootScreen(
                     onOpen = openSearchResult,
                     modifier = Modifier.padding(innerPadding),
                     aiAvailable = onOpenAi != null,
+                    shortcutsAvailable = showShortcuts,
                 )
             } else Column(
                 modifier = Modifier
@@ -196,38 +202,24 @@ fun SettingsRootScreen(
                             }
                         },
                     )
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Tune,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.keybindings_title),
-                        subtitle = stringResource(R.string.settings_keybindings_desc),
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.Keybindings && activeSubScreen == SettingsSubScreen.None,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.Keybindings
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenKeybindings()
-                            }
-                        },
-                    )
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Commit,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.settings_section_github),
-                        subtitle = stringResource(R.string.settings_category_github_desc),
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.GitHub,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.GitHub
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenGitHub()
-                            }
-                        },
-                    )
+                    if (showShortcuts) {
+                        CategoryRowGap()
+                        CategoryRow(
+                            icon = XIcons.Tune,
+                            chevron = XIcons.ChevronRight,
+                            title = stringResource(R.string.keybindings_title),
+                            subtitle = stringResource(R.string.settings_keybindings_desc),
+                            isSelected = inTabletMode && selectedCategory == SettingsCategory.Keybindings && activeSubScreen == SettingsSubScreen.None,
+                            onClick = {
+                                if (inTabletMode) {
+                                    selectedCategory = SettingsCategory.Keybindings
+                                    activeSubScreen = SettingsSubScreen.None
+                                } else {
+                                    onOpenKeybindings()
+                                }
+                            },
+                        )
+                    }
                     if (onOpenAi != null || (inTabletMode && com.invictus.kodex.ai.AiFlavor.gate != null)) {
                         CategoryRowGap()
                         CategoryRow(
@@ -293,7 +285,11 @@ fun SettingsRootScreen(
                 Crossfade(targetState = Pair(selectedCategory, activeSubScreen), label = "settings_detail") { (cat, sub) ->
                     Box(modifier = Modifier.fillMaxSize()) {
                         when (sub) {
-                            SettingsSubScreen.GitHubAccount -> SettingsGitHubAccountScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
+                            SettingsSubScreen.GitHub -> SettingsGitHubScreen(
+                                onBack = { activeSubScreen = SettingsSubScreen.None },
+                                onOpenAccount = { activeSubScreen = SettingsSubScreen.GitHubAccount },
+                            )
+                            SettingsSubScreen.GitHubAccount -> SettingsGitHubAccountScreen(onBack = { activeSubScreen = SettingsSubScreen.GitHub })
                             SettingsSubScreen.CrashLogs -> CrashLogsScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
                             SettingsSubScreen.GitLogs -> GitLogsScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
                             SettingsSubScreen.Libraries -> LibrariesScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
@@ -319,10 +315,6 @@ fun SettingsRootScreen(
                                         viewModel = effectiveEditorVm,
                                         onBack = onBack,
                                     )
-                                    SettingsCategory.GitHub -> SettingsGitHubScreen(
-                                        onBack = onBack,
-                                        onOpenAccount = { activeSubScreen = SettingsSubScreen.GitHubAccount },
-                                    )
                                     SettingsCategory.Ai -> {
                                         com.invictus.kodex.ai.AiFlavor.gate?.SettingsAiScreen(onBack = onBack)
                                             ?: Text("AI is not available", modifier = Modifier.padding(24.dp))
@@ -334,6 +326,7 @@ fun SettingsRootScreen(
                                         onOpenGitLogs = { activeSubScreen = SettingsSubScreen.GitLogs },
                                         onOpenTerminalSettings = { activeSubScreen = SettingsSubScreen.Terminal },
                                         onOpenTermuxSetup = onOpenTermuxSetup,
+                                        onOpenGitHub = { activeSubScreen = SettingsSubScreen.GitHub },
                                     )
                                     SettingsCategory.About -> AboutScreen(
                                         onBack = onBack,

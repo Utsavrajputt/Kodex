@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">Tema de la app, tema del editor y tamaño de fuente</string>
     <string name="settings_category_behavior_desc">Archivos, pestañas y búsqueda en proyectos</string>
     <string name="settings_category_crash_logs_desc">Fallos y errores gestionados; copia o comparte</string>
-    <string name="settings_category_diagnostics_desc">Detección de estado de Git, registros de fallos y de Git</string>
+    <string name="settings_category_diagnostics_desc">GitHub, atajos, terminal, copia de seguridad y registros</string>
     <string name="settings_category_editing_desc">Ayudas de escritura, barra de símbolos y vista previa</string>
     <string name="settings_category_git_logs_desc">Cada operación de Git con sus tiempos; copia o comparte</string>
     <string name="settings_category_github_desc">Identidad y tokens de acceso para todos los repositorios</string>
@@ -188,8 +188,6 @@
     <string name="settings_find_at_bottom_desc">Muestra la barra de buscar y reemplazar sobre la barra de símbolos en lugar de bajo la barra superior.</string>
     <string name="settings_font_size">Tamaño de fuente</string>
     <string name="settings_font_size_preview">El veloz zorro { fn(x) }</string>
-    <string name="settings_git_status_polling">Detección de estado de Git</string>
-    <string name="settings_git_status_polling_desc">Sigue en segundo plano los cambios de archivos respecto al último commit. Desactívalo para ahorrar batería y CPU en repositorios grandes.</string>
     <string name="settings_github_account_desc">Nombre, correo y token de acceso</string>
     <string name="settings_github_account_ready">Token configurado</string>
     <string name="settings_github_account_title">Cuenta de GitHub</string>

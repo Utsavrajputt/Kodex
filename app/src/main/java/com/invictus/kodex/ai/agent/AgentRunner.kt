@@ -63,11 +63,18 @@ class AgentRunner(
         skip.trySend(Unit)
     }
 
-    suspend fun run(system: String, history: MutableList<AgentMessage>, sink: AgentSink) {
+    /** True when the tool limit cut the run short. */
+    suspend fun run(system: String, history: MutableList<AgentMessage>, sink: AgentSink): Boolean {
         var rounds = 0
+        val limit = maxRounds * (1 + AUTO_CONTINUES)
         while (true) {
             currentCoroutineContext().ensureActive()
-            val toolsLeft = rounds < maxRounds
+            val toolsLeft = rounds < limit
+            if (toolsLeft && rounds > 0 && rounds % maxRounds == 0) {
+                val id = "auto_$rounds"
+                sink.onStepStart(id, "Auto-continuing (${rounds / maxRounds}/$AUTO_CONTINUES)")
+                sink.onStepEnd(id, true)
+            }
             val limitNote = AgentMessage.User(LIMIT_NOTE)
             if (!toolsLeft) history += limitNote
             sink.onRoundStart()
@@ -75,11 +82,11 @@ class AgentRunner(
             if (!toolsLeft) {
                 history.remove(limitNote)
                 if (text.isNotBlank()) history += AgentMessage.Assistant(text)
-                return
+                return true
             }
-            if (text.isBlank() && calls.isEmpty()) return
+            if (text.isBlank() && calls.isEmpty()) return false
             history += AgentMessage.Assistant(text, calls)
-            if (calls.isEmpty()) return
+            if (calls.isEmpty()) return false
             for (call in calls) {
                 currentCoroutineContext().ensureActive()
                 val stepId = "${rounds}_${call.id}"
@@ -163,6 +170,7 @@ class AgentRunner(
 
     companion object {
         const val MAX_ROUNDS = 15
+        const val AUTO_CONTINUES = 2
         const val MAX_RATE_RETRIES = 4
         const val BASE_WAIT_SEC = 5
         const val MAX_WAIT_SEC = 90

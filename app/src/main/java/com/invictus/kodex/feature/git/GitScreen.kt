@@ -47,10 +47,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
-import com.invictus.kodex.feature.zipapply.ZipHandoff
-import com.invictus.kodex.feature.zipapply.ZipUndo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,28 +109,6 @@ fun GitScreen(
                 is GitViewModel.Effect.Message ->
                     scope.launch { snackbarHostState.showSnackbar(effect.text.resolve(context)) }
                 is GitViewModel.Effect.OpenFile -> onOpenFile(effect.file)
-            }
-        }
-    }
-
-    val zipApplied by ZipHandoff.applied.collectAsStateWithLifecycle()
-    LaunchedEffect(zipApplied, projectPath) {
-        val zip = zipApplied?.takeIf { it.projectPath == projectPath } ?: return@LaunchedEffect
-        ZipHandoff.applied.value = null
-        zip.message?.let(viewModel::prefillCommitMessage)
-        viewModel.onEvent(GitEvent.StageApplied(zip.paths))
-        // Launched in [scope]: clearing the hand-off above restarts this effect.
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = context.getString(R.string.zip_applied_from, zip.files, zip.zipName),
-                actionLabel = context.getString(R.string.zip_undo),
-                duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                val note = runCatching { ZipUndo.undoLast(context.applicationContext) }
-                    .getOrElse { it.message.orEmpty() }
-                viewModel.onEvent(GitEvent.Refresh)
-                snackbarHostState.showSnackbar(note)
             }
         }
     }

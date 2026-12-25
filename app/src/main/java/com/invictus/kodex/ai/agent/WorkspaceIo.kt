@@ -37,13 +37,7 @@ class EditorIo(private val editor: EditorViewModel) : WorkspaceIo {
     }
 
     override suspend fun write(file: File, text: String) {
-        val wrote = withContext(Dispatchers.Main) {
-            val buffer = editor.buffer(file.path)?.takeIf { !it.isPaged } ?: return@withContext false
-            // One replace over the whole range = one undo step in the editor.
-            val c = buffer.content
-            c.replace(0, 0, c.lineCount - 1, c.getColumnCount(c.lineCount - 1), text)
-            true
-        }
+        val wrote = withContext(Dispatchers.Main) { editor.replaceAndSave(file.path, text) }
         if (!wrote) DiskIo.write(file, text)
     }
 

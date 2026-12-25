@@ -10,7 +10,6 @@ sealed interface GitEvent {
     data object StageAll : GitEvent
     data object UnstageAll : GitEvent
     /** Stages whichever of [paths] (just written by a zip apply) show as changed, then refreshes. */
-    data class StageApplied(val paths: List<String>) : GitEvent
     data class Stage(val path: String) : GitEvent
     data class Unstage(val path: String) : GitEvent
     /** Long-press menu: ask to discard an unstaged/untracked change (shows a confirm dialog). */

@@ -234,12 +234,18 @@ class EditorViewModel(
         viewModelScope.launch { settingsStore.setRestoreTabsOnOpen(enabled) }
     }
 
-    /** Settings screen "Git status detection" toggle -- background status polling for the file tree stripes; off by default. */
-    val gitStatusPollingEnabled: StateFlow<Boolean> = settingsStore.gitStatusPollingEnabled
+    val showProjectBrowse: StateFlow<Boolean> = settingsStore.showProjectBrowse
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setShowProjectBrowse(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setShowProjectBrowse(enabled) }
+    }
+
+    val alwaysShowShortcuts: StateFlow<Boolean> = settingsStore.alwaysShowShortcuts
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    fun setGitStatusPollingEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsStore.setGitStatusPollingEnabled(enabled) }
+    fun setAlwaysShowShortcuts(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setAlwaysShowShortcuts(enabled) }
     }
 
     val searchDefaultStringsOnly: StateFlow<Boolean> = settingsStore.searchDefaultStringsOnly
@@ -813,6 +819,22 @@ class EditorViewModel(
         buffer.externalChange = ExternalChange.None
         setDirty(path, false)
         setExternalChangeUi(path, ExternalChange.None)
+    }
+
+    /**
+     * Writes [text] to an open tab's file and shows it in the tab. False when there is no (non-paged)
+     * tab for [path], so the caller writes the file itself. Throws if the disk write fails.
+     */
+    suspend fun replaceAndSave(path: String, text: String): Boolean {
+        val buffer = buffers[path]?.takeIf { !it.isPaged } ?: return false
+        val normalized = text.replace("\r\n", "\n")
+        withContext(io) {
+            TextFileIo.write(buffer.file, normalized, buffer.charset, buffer.hasBom, buffer.lineEnding)
+            sshManager?.remotePathFor(buffer.file)?.let { sshManager.uploadFromMirror(buffer.file, it).getOrThrow() }
+        }
+        applyReloadedContent(path, normalized, buffer.file.lastModified(), EditorSessionStore.hashOf(normalized))
+        schedulePersist()
+        return true
     }
 
     /** Saves the active tab if it has unsaved edits, so "Run file" sees the latest text. False if the write failed. */

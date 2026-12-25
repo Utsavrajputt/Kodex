@@ -208,18 +208,6 @@ data class GitFileDiffResult(
     override fun hashCode(): Int = 31 * path.hashCode() + rows.hashCode()
 }
 
-/** File-tree status stripe for one repo-relative path (plan 3.4 GitPathDecoration). */
-data class GitPathDecoration(
-    val repoRelativePath: String,
-    val label: String,
-    val kind: Kind,
-) {
-    /** [priority] orders aggregation when a folder contains mixed states. */
-    enum class Kind(val priority: Int) {
-        CONFLICT(4), DELETED(3), MODIFIED(2), ADDED(1), UNTRACKED(0),
-    }
-}
-
 // ---- M8: advanced ops models ------------------------------------------------
 
 /** Branch with tracking info (upstream + divergence) for the branches screen. */

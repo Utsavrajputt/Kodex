@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">应用主题、编辑器主题和字体大小</string>
     <string name="settings_category_behavior_desc">文件、标签页和项目搜索</string>
     <string name="settings_category_crash_logs_desc">崩溃和已处理的错误；可复制或分享</string>
-    <string name="settings_category_diagnostics_desc">Git 状态检测、崩溃日志和 Git 日志</string>
+    <string name="settings_category_diagnostics_desc">GitHub、键盘快捷键、终端、备份和日志</string>
     <string name="settings_category_editing_desc">输入辅助、符号栏和预览</string>
     <string name="settings_category_git_logs_desc">每个 Git 操作及耗时；可复制或分享</string>
     <string name="settings_category_github_desc">适用于所有仓库的身份和访问令牌</string>
@@ -188,8 +188,6 @@
     <string name="settings_find_at_bottom_desc">将查找替换栏显示在符号栏上方，而不是顶部栏下方。</string>
     <string name="settings_font_size">字体大小</string>
     <string name="settings_font_size_preview">The quick fox { fn(x) }</string>
-    <string name="settings_git_status_polling">Git 状态检测</string>
-    <string name="settings_git_status_polling_desc">在后台对比上次提交跟踪文件变化。大型仓库可关闭以节省电量和 CPU。</string>
     <string name="settings_github_account_desc">姓名、邮箱和访问令牌</string>
     <string name="settings_github_account_ready">令牌已配置</string>
     <string name="settings_github_account_title">GitHub 账号</string>

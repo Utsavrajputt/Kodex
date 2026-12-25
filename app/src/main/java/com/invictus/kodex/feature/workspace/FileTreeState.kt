@@ -3,7 +3,6 @@ package com.invictus.kodex.feature.workspace
 import android.content.Context
 import androidx.annotation.StringRes
 import com.invictus.kodex.core.fs.OpenDecision
-import com.invictus.kodex.core.git.model.GitPathDecoration
 import com.invictus.kodex.core.project.PinnedItem
 import java.io.File
 
@@ -91,8 +90,6 @@ data class FileTreeUiState(
     val rootError: UiText? = null,
     val pins: List<PinnedItem> = emptyList(),
     val pinnedPaths: Set<String> = emptySet(),
-    /** M7: repo-relative path -> git status stripe decoration (files and folders). */
-    val gitDecorations: Map<String, GitPathDecoration> = emptyMap(),
     /** Active remote SSH workspace, or null when browsing a local project. */
     val sshSession: SshSessionUi? = null,
 )

@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">アプリのテーマ、エディタのテーマ、フォントサイズ</string>
     <string name="settings_category_behavior_desc">ファイル、タブ、プロジェクト検索</string>
     <string name="settings_category_crash_logs_desc">クラッシュと処理済みエラー。コピーや共有ができます</string>
-    <string name="settings_category_diagnostics_desc">Git ステータスの監視、クラッシュログ、Git ログ</string>
+    <string name="settings_category_diagnostics_desc">GitHub、キーボードショートカット、ターミナル、バックアップ、ログ</string>
     <string name="settings_category_editing_desc">入力補助、記号バー、プレビュー</string>
     <string name="settings_category_git_logs_desc">すべての Git 操作と所要時間。コピーや共有ができます</string>
     <string name="settings_category_github_desc">すべてのリポジトリで使う ID とアクセストークン</string>
@@ -188,8 +188,6 @@
     <string name="settings_find_at_bottom_desc">検索・置換バーを上部バーの下ではなく、記号バーの上に表示します。</string>
     <string name="settings_font_size">フォントサイズ</string>
     <string name="settings_font_size_preview">The quick fox { fn(x) }</string>
-    <string name="settings_git_status_polling">Git ステータスの検出</string>
-    <string name="settings_git_status_polling_desc">最後のコミットとのファイル差分をバックグラウンドで追跡します。大きなリポジトリでバッテリーと CPU を節約するにはオフにしてください。</string>
     <string name="settings_github_account_desc">名前、メールアドレス、アクセストークン</string>
     <string name="settings_github_account_ready">トークン設定済み</string>
     <string name="settings_github_account_title">GitHub アカウント</string>

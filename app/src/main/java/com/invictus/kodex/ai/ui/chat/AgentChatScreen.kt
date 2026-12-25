@@ -200,6 +200,7 @@ fun AgentChatContent(
     val busy by vm.busy.collectAsState()
     val error by vm.error.collectAsState()
     val failure by vm.failure.collectAsState()
+    val canContinue by vm.canContinue.collectAsState()
     val rateLimit by vm.rateLimit.collectAsState()
     val gitConfirm by vm.gitConfirm.collectAsState()
     val status by vm.status.collectAsState()
@@ -366,6 +367,11 @@ fun AgentChatContent(
                     )
                 }
                 error?.let { msg -> SimpleErrorCard(msg, onDismiss = { vm.errorHandled() }) }
+            }
+            if (canContinue && !busy) {
+                Button(onClick = { vm.continueRun() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ai_chat_continue))
+                }
             }
             if (changes.isNotEmpty() && !busy) {
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {

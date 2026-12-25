@@ -3,6 +3,7 @@ package com.invictus.kodex.feature.zipapply
 import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Environment
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,9 @@ import com.invictus.kodex.core.git.GitResult
 import com.invictus.kodex.core.zipapply.ZipApplyEngine
 import com.invictus.kodex.core.zipapply.ZipChange
 import com.invictus.kodex.core.zipapply.ZipContents
+import com.invictus.kodex.core.zipapply.ZipExplore
+import com.invictus.kodex.core.zipapply.ZipNode
+import com.invictus.kodex.core.zipapply.ZipPreview
 import com.invictus.kodex.core.zipapply.ZipPrefs
 import com.invictus.kodex.core.zipapply.ZipProjectMode
 import kotlinx.coroutines.Dispatchers
@@ -52,10 +56,16 @@ data class ZipUiState(
     val error: String? = null,
     val note: String? = null,
     /** Set while the last apply can still be undone from this sheet. */
-    val applied: AppliedZip? = null,
+    val canUndo: Boolean = false,
     /** Name of an earlier applied zip that can still be undone. */
     val previousApply: String? = null,
     val leaveForGit: Boolean = false,
+    val exploring: Boolean = false,
+    val entries: List<ZipNode> = emptyList(),
+    val folder: String = "",
+    val selected: Set<String> = emptySet(),
+    val preview: ZipPreview? = null,
+    val exploreNote: String? = null,
 )
 
 class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
@@ -67,27 +77,39 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
 
     private var contents: ZipContents? = null
     private var loadJob: Job? = null
+    private var explorer: ZipExplore? = null
 
     private fun text(id: Int, vararg args: Any) = getApplication<Application>().getString(id, *args)
 
     fun load(uri: Uri) {
         if (contents != null || loadJob != null) return
         loadJob = viewModelScope.launch {
+            val projects = runCatching {
+                container.projectRepository.recents.first().map { it.file }.filter { it.isDirectory }
+            }.getOrDefault(emptyList())
             try {
-                val zip = withContext(Dispatchers.IO) { readZip(uri) }
-                val projects = container.projectRepository.recents.first().map { it.file }
-                    .filter { it.isDirectory }
+                // A private copy: the browser needs random access, which a content uri cannot give.
+                val (name, file) = withContext(Dispatchers.IO) { copyZip(uri) }
+                val browser = withContext(Dispatchers.IO) { ZipExplore(file) }
+                explorer = browser
+                _state.update { it.copy(zipName = name, projects = projects, entries = browser.nodes) }
+                // Too big or odd to apply still leaves it open for browsing.
+                val zip = withContext(Dispatchers.IO) { file.inputStream().use { ZipApplyEngine.read(it, name) } }
                 contents = zip
-                val guess = withContext(Dispatchers.IO) { ZipApplyEngine.guess(zip, projects) }
-                    ?.let { projects[it.index] }
+                val target = withContext(Dispatchers.IO) { ZipApplyEngine.guess(zip, projects) }
+                val manifest = zip.manifest
+                val matched = projects.isNotEmpty() && ((target?.score ?: 0.0) >= MATCH_SCORE ||
+                    manifest.commit != null || manifest.delete.isNotEmpty() || manifest.rename.isNotEmpty())
+                val guess = target?.let { projects[it.index] }
                 val latest = container.projectRepository.latestRecent()?.takeIf { it.isDirectory }
-                // Instant mode never writes into a project it is only guessing at blindly.
-                val picked = if (!instant) guess ?: latest ?: projects.firstOrNull() else when (ZipPrefs.projectMode) {
+                // Instant mode never writes a zip that does not look like it belongs to a project.
+                val picked = if (!instant) guess ?: latest ?: projects.firstOrNull() else if (!matched) null
+                else when (ZipPrefs.projectMode) {
                     ZipProjectMode.AUTO -> guess
                     ZipProjectMode.LAST -> latest
                     ZipProjectMode.ASK -> null
                 }
-                _state.update { it.copy(zipName = zip.name, projects = projects) }
+                _state.update { it.copy(exploring = !matched) }
                 when {
                     picked != null -> open(picked)
                     projects.isEmpty() ->
@@ -95,7 +117,12 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
                     else -> _state.update { it.copy(step = ZipStep.PICK) }
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(step = ZipStep.REVIEW, error = e.message ?: e.javaClass.simpleName) }
+                _state.update {
+                    it.copy(
+                        step = ZipStep.REVIEW, projects = projects, exploring = explorer != null,
+                        error = e.message ?: e.javaClass.simpleName,
+                    )
+                }
             }
         }
     }
@@ -105,14 +132,60 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         if (instant && _state.value.error == null) applySelected()
     }
 
-    private fun readZip(uri: Uri): ZipContents {
+    private fun copyZip(uri: Uri): Pair<String, File> {
         val resolver = getApplication<Application>().contentResolver
-        val name = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+        val name = (if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        } else null
+        } else null) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "changes.zip"
+        val file = File(getApplication<Application>().cacheDir, "zip_open.zip")
         val input = resolver.openInputStream(uri) ?: error(text(R.string.zip_cannot_read))
-        return input.use { ZipApplyEngine.read(it, name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "changes.zip") }
+        input.use { from -> file.outputStream().use { from.copyTo(it) } }
+        return name to file
+    }
+
+    // ---- explore ----
+
+    fun setExploring(on: Boolean) = _state.update { it.copy(exploring = on) }
+
+    fun openFolder(path: String) = _state.update { it.copy(folder = path, preview = null) }
+
+    fun select(path: String, on: Boolean) =
+        _state.update { it.copy(selected = if (on) it.selected + path else it.selected - path) }
+
+    fun closePreview() = _state.update { it.copy(preview = null) }
+
+    fun preview(node: ZipNode) {
+        val browser = explorer ?: return
+        viewModelScope.launch {
+            val p = withContext(Dispatchers.IO) { runCatching { browser.preview(node) }.getOrNull() }
+            _state.update { it.copy(preview = p ?: ZipPreview(node.name, null, null)) }
+        }
+    }
+
+    /** Extracts the ticked entries (everything when none) into a new folder, never over existing files. */
+    fun extract(intoProject: Boolean) {
+        val browser = explorer ?: return
+        val s = _state.value
+        if (s.busy) return
+        val parent = if (intoProject) s.project ?: return
+        else Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        _state.update { it.copy(busy = true, exploreNote = null) }
+        viewModelScope.launch {
+            val note = withContext(Dispatchers.IO) {
+                runCatching {
+                    val (dir, count) = browser.extract(s.selected, parent, s.zipName.removeSuffix(".zip"))
+                    text(R.string.zip_extracted, count, dir.path)
+                }.getOrElse { it.message ?: it.javaClass.simpleName }
+            }
+            _state.update { it.copy(busy = false, exploreNote = note, selected = emptySet()) }
+        }
+    }
+
+    fun toggleAll(on: Boolean) = _state.update { s -> s.copy(items = s.items.map { it.copy(included = on) }) }
+
+    override fun onCleared() {
+        runCatching { explorer?.close() }
     }
 
     fun selectProject(dir: File) {
@@ -161,7 +234,7 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
             added = diff?.count { it.type == LineType.ADD } ?: 0,
             removed = diff?.count { it.type == LineType.REMOVE } ?: 0,
             dirty = dirty,
-            included = !dirty,
+            included = true,
         )
     }
 
@@ -186,17 +259,9 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val head = if (s.isRepo) ZipUndo.head(getApplication(), dir) else ""
                 withContext(Dispatchers.IO) { undo.apply(dir, s.zipName, head, chosen) }
-                val applied = AppliedZip(
-                    dir.path, s.zipName, chosen.flatMap { it.paths }, chosen.size, contents?.manifest?.commit,
-                )
-                // Left for the project's Git screen, however it gets opened; it stages these files.
-                if (s.isRepo) {
-                    val pending = ZipHandoff.applied.value?.takeIf { it.projectPath == dir.path }?.paths.orEmpty()
-                    ZipHandoff.applied.value = applied.copy(paths = (pending + applied.paths).distinct())
-                }
                 _state.update {
                     it.copy(
-                        step = ZipStep.APPLIED, busy = false, previousApply = null, applied = applied,
+                        step = ZipStep.APPLIED, busy = false, previousApply = null, canUndo = true,
                         note = text(R.string.zip_applied, chosen.size),
                     )
                 }
@@ -222,21 +287,21 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val note = ZipUndo.undoLast(getApplication())
-                ZipHandoff.applied.value = null
                 if (_state.value.step == ZipStep.APPLIED) {
-                    _state.update { it.copy(step = ZipStep.UNDONE, busy = false, applied = null, note = note) }
+                    _state.update { it.copy(step = ZipStep.UNDONE, busy = false, canUndo = false, note = note) }
                 } else {
                     // An older apply was undone from the review screen: plan this zip again.
                     _state.update { it.copy(busy = false, note = note, previousApply = null) }
                     _state.value.project?.let { review(it) }
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(busy = false, previousApply = null, applied = null, error = e.message) }
+                _state.update { it.copy(busy = false, previousApply = null, canUndo = false, error = e.message) }
             }
         }
     }
 
     private companion object {
         const val MAX_DIFF_BYTES = 512 * 1024
+        const val MATCH_SCORE = 0.5
     }
 }

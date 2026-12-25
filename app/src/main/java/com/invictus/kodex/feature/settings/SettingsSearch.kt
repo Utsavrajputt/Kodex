@@ -124,6 +124,7 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.settings_external_changes_ask, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_external_changes_ask_desc),
     E(R.string.settings_external_changes_auto, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_external_changes_auto_desc),
     E(R.string.settings_restore_tabs, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_restore_tabs_desc),
+    E(R.string.settings_project_browse, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_project_browse_desc),
     E(R.string.settings_tree_hscroll, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_tree_hscroll_desc),
     E(R.string.settings_find_at_bottom, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_find_at_bottom_desc),
     E(R.string.settings_search_default_strings, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_search_default_strings_desc),
@@ -150,7 +151,7 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.terminal_set_in_app, C_TERMINAL, SettingsDest.Terminal),
     E(R.string.termux_run_clear_history, C_TERMINAL, SettingsDest.Terminal, R.string.terminal_set_run_history_desc),
     // Advanced / diagnostics
-    E(R.string.settings_git_status_polling, C_DIAG, SettingsDest.Diagnostics, R.string.settings_git_status_polling_desc),
+    E(R.string.settings_always_shortcuts, C_DIAG, SettingsDest.Diagnostics, R.string.settings_always_shortcuts_desc),
     E(R.string.settings_backup_title, C_DIAG, SettingsDest.Diagnostics, R.string.settings_backup_desc),
     E(R.string.terminal_title, C_DIAG, SettingsDest.Diagnostics, R.string.terminal_settings_row_desc),
     E(R.string.menu_termux_setup, C_DIAG, SettingsDest.Diagnostics, R.string.termux_setup_row_desc),
@@ -385,12 +386,14 @@ internal fun SettingsSearchPage(
     onOpen: (dest: SettingsDest, title: String) -> Unit,
     modifier: Modifier = Modifier,
     aiAvailable: Boolean = true,
+    shortcutsAvailable: Boolean = true,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val resolved = remember(context, aiAvailable) {
+    val resolved = remember(context, aiAvailable, shortcutsAvailable) {
         settingsSearchIndex
             .filter { aiAvailable || it.dest != SettingsDest.Ai }
+            .filter { shortcutsAvailable || it.dest != SettingsDest.Keybindings }
             .map {
                 ResolvedEntry(
                     entry = it,

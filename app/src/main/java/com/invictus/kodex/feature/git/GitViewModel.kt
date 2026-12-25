@@ -13,7 +13,6 @@ import com.invictus.kodex.R
 import com.invictus.kodex.KodexApp
 import com.invictus.kodex.core.git.GitCredential
 import com.invictus.kodex.core.editor.EditorSettingsStore
-import com.invictus.kodex.core.git.GitRepoWatcher
 import com.invictus.kodex.core.git.GitResult
 import com.invictus.kodex.core.git.GitRemoteWork
 import com.invictus.kodex.core.git.GitSessionRegistry
@@ -195,9 +194,6 @@ class GitViewModel(
     private val _effects = Channel<Effect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    /** External changes (Termux, another app) picked up by [repoWatcher]; refreshed debounced. */
-    private val externalChangeEvents = Channel<Unit>(Channel.UNLIMITED)
-    private val repoWatcher = GitRepoWatcher { externalChangeEvents.trySend(Unit) }
 
     init {
         if (!session.isRepo) {
@@ -218,16 +214,9 @@ class GitViewModel(
                 }
             }
             refresh("screen-open")
-            viewModelScope.launch { debounceExternalChanges() }
             // Editor saves while this screen/drawer is alive: show the change right away.
             viewModelScope.launch {
                 statusPatches.collect { (path, patch) -> if (path == projectPath) applyStatusPatch(patch) }
-            }
-            // Follows Settings > Advanced > "Git status detection": OFF = no .git watcher at all.
-            viewModelScope.launch {
-                settingsStore.gitStatusPollingEnabled.collect { enabled ->
-                    if (enabled) repoWatcher.start(File(projectPath, ".git")) else repoWatcher.stop()
-                }
             }
         }
     }
@@ -243,20 +232,7 @@ class GitViewModel(
         }
     }
 
-    /** Mirrors FileTreeViewModel's debounceWatcherEvents: coalesce a burst into one refresh. */
-    private suspend fun debounceExternalChanges() {
-        while (true) {
-            externalChangeEvents.receive()
-            delay(EXTERNAL_CHANGE_DEBOUNCE_MS)
-            while (externalChangeEvents.tryReceive().isSuccess) { /* drain the rest of the burst */ }
-            // Our own index/ref writes fire the watcher too; the op already patched the UI itself.
-            if (System.currentTimeMillis() < ownActivityUntil || _uiState.value.opProgress != null) continue
-            refresh("watcher")
-        }
-    }
-
     override fun onCleared() {
-        repoWatcher.stop()
         GitSessionRegistry.release(File(projectPath))
     }
 
@@ -266,7 +242,6 @@ class GitViewModel(
             GitEvent.ResumeRefresh -> refresh("resume")
             GitEvent.StageAll -> stage(null)
             GitEvent.UnstageAll -> unstage(null)
-            is GitEvent.StageApplied -> stageApplied(event.paths)
             is GitEvent.Stage -> stage(event.path)
             is GitEvent.Unstage -> unstage(event.path)
             is GitEvent.RequestDiscard ->
@@ -534,33 +509,6 @@ class GitViewModel(
         }
     }
 
-    /**
-     * Asks for a fresh status first: the one on screen predates the apply. Only changed paths are
-     * staged, so ignored files stay out and conflicts are not marked resolved by accident.
-     */
-    private fun stageApplied(paths: List<String>) {
-        viewModelScope.launch(io) {
-            val wanted = paths.toHashSet()
-            val result = withOpProgress(R.string.git_progress_staging) {
-                when (val status = session.status()) {
-                    is GitResult.Ok -> {
-                        val changed = status.value.changes
-                            .filter {
-                                it.repoRelativePath in wanted &&
-                                    it.unstaged != GitWorkingState.NONE && it.unstaged != GitWorkingState.CONFLICT
-                            }
-                            .map { it.repoRelativePath }
-                        if (changed.isEmpty()) GitResult.Ok(Unit)
-                        else session.stagePaths(changed) { done, total -> reportProgress(done, total) }
-                    }
-                    is GitResult.Err -> status
-                }
-            }
-            if (result is GitResult.Err) _uiState.update { it.copy(error = result.error) }
-            refresh()
-        }
-    }
-
     private fun unstage(path: String?) {
         viewModelScope.launch(io) {
             if (path == null) {
@@ -748,9 +696,6 @@ class GitViewModel(
      * Typing is always plain text. A single insertion of several characters at once (keyboard
      * clipboard chip, long-press paste) that holds a `git commit -m` snippet runs it instead.
      */
-    /** Commit message shipped inside an applied zip: taken as plain text, never run as a git script. */
-    fun prefillCommitMessage(text: String) = _uiState.update { it.copy(commitMessage = text) }
-
     private fun onCommitMessageChange(text: String) {
         val old = _uiState.value.commitMessage
         val script = if (text.length - old.length >= PASTE_MIN_CHARS) parseGitScript(text) else null

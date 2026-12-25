@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">سمة التطبيق وسمة المحرر وحجم الخط</string>
     <string name="settings_category_behavior_desc">الملفات وعلامات التبويب والبحث في المشروع</string>
     <string name="settings_category_crash_logs_desc">الأعطال والأخطاء المعالَجة؛ نسخ أو مشاركة</string>
-    <string name="settings_category_diagnostics_desc">فحص حالة Git وسجلات الأعطال وسجلات Git</string>
+    <string name="settings_category_diagnostics_desc">GitHub واختصارات لوحة المفاتيح والطرفية والنسخ الاحتياطي والسجلات</string>
     <string name="settings_category_editing_desc">مساعدات الكتابة وشريط الرموز والمعاينة</string>
     <string name="settings_category_git_logs_desc">كل عملية Git مع أزمنتها؛ نسخ أو مشاركة</string>
     <string name="settings_category_github_desc">الهوية ورموز الوصول لجميع المستودعات</string>
@@ -188,8 +188,6 @@
     <string name="settings_find_at_bottom_desc">إظهار شريط البحث والاستبدال فوق شريط الرموز بدلًا من أسفل الشريط العلوي.</string>
     <string name="settings_font_size">حجم الخط</string>
     <string name="settings_font_size_preview">The quick fox { fn(x) }</string>
-    <string name="settings_git_status_polling">اكتشاف حالة Git</string>
-    <string name="settings_git_status_polling_desc">يتتبّع تغييرات الملفات مقارنةً بآخر إيداع في الخلفية. أوقفه لتوفير البطارية والمعالج في المستودعات الكبيرة.</string>
     <string name="settings_github_account_desc">الاسم والبريد الإلكتروني ورمز الوصول</string>
     <string name="settings_github_account_ready">تم إعداد الرمز</string>
     <string name="settings_github_account_title">حساب GitHub</string>

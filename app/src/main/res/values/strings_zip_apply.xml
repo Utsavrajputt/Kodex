@@ -14,7 +14,7 @@
     <string name="zip_undo_previous">Undo last apply (%1$s)</string>
     <string name="zip_unchanged">%1$d files already match and are skipped</string>
     <string name="zip_no_changes">Nothing to change: the project already matches this zip</string>
-    <string name="zip_dirty">Has uncommitted changes. Tick to overwrite.</string>
+    <string name="zip_dirty">Uncommitted changes will be overwritten (Undo works)</string>
     <string name="zip_truncated">Preview cut short; the whole file is applied</string>
     <string name="zip_apply">Apply %1$d files</string>
     <string name="zip_done">Done</string>
@@ -22,9 +22,8 @@
     <string name="zip_grant">Allow access</string>
     <string name="zip_open_git">Git</string>
     <string name="zip_changes">Files changed: %1$d</string>
-    <string name="zip_dirty_skipped">Unticked, uncommitted changes: %1$d</string>
+    <string name="zip_dirty_skipped">Unticked, will be skipped: %1$d</string>
     <string name="zip_applied">Files applied: %1$d</string>
-    <string name="zip_applied_from">Files applied: %1$d (%2$s)</string>
     <string name="zip_pick_project">Choose the project to write into</string>
     <string name="settings_zip_enabled">Apply zip</string>
     <string name="settings_zip_enabled_desc">Show Kodex when you share or open a zip</string>
@@ -38,4 +37,15 @@
     <string name="settings_zip_last_desc">Always write into the latest project</string>
     <string name="settings_zip_ask">Ask every time</string>
     <string name="settings_zip_ask_desc">Pick the project, then files are written</string>
+    <string name="zip_tab_apply">Apply</string>
+    <string name="zip_tab_explore">Explore</string>
+    <string name="zip_select_all">Select all</string>
+    <string name="zip_extract_downloads">To Downloads</string>
+    <string name="zip_extract_project">Into project</string>
+    <string name="zip_extract_count">%1$d selected</string>
+    <string name="zip_extract_all">Whole zip</string>
+    <string name="zip_extracted">Extracted %1$d files to %2$s</string>
+    <string name="zip_no_preview">No preview for this file</string>
+    <string name="zip_up">Back</string>
+    <string name="ai_chat_continue">Continue</string>
 </resources>

@@ -2,6 +2,7 @@
 
 package com.invictus.kodex.feature.zipapply
 
+import androidx.compose.material3.FilterChip
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,14 +63,18 @@ private const val SHEET_TALL = 0.88f
 
 @Composable
 fun ZipApplySheet(state: ZipUiState, vm: ZipApplyViewModel, onClose: () -> Unit) {
-    var listOpen by rememberSaveable { mutableStateOf(false) }
+    var listOpen by rememberSaveable { mutableStateOf(true) }
     var openDiff by rememberSaveable { mutableStateOf<String?>(null) }
     // Half the screen; it only grows while the file list is open.
-    ZipSheetFrame(busy = state.busy, onClose = onClose, heightFraction = if (listOpen) SHEET_TALL else SHEET_HALF) {
+    ZipSheetFrame(busy = state.busy, onClose = onClose, heightFraction = if (listOpen || state.exploring) SHEET_TALL else SHEET_HALF) {
         Header(state, vm)
         if (state.step == ZipStep.LOADING || state.busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         }
+        if (state.entries.isNotEmpty()) ModeTabs(state.exploring, vm::setExploring)
+        if (state.exploring) {
+            ZipExploreBody(state, vm)
+        } else {
         LazyColumn(
             Modifier.weight(1f, fill = false).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -79,6 +84,12 @@ fun ZipApplySheet(state: ZipUiState, vm: ZipApplyViewModel, onClose: () -> Unit)
                 items(state.projects, key = { it.path }) { dir -> ProjectCard(dir) { vm.selectProject(dir) } }
             } else if (state.items.isNotEmpty()) {
                 item { ChangesHeader(state.items, listOpen) { listOpen = !listOpen } }
+                if (listOpen && state.step == ZipStep.REVIEW) item {
+                    Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.zip_select_all), Modifier.weight(1f).padding(start = 12.dp))
+                        Checkbox(state.items.all { it.included }, vm::toggleAll, enabled = !state.busy)
+                    }
+                }
                 if (listOpen) {
                     items(state.items, key = { it.change.path }) { item ->
                         val path = item.change.path
@@ -94,6 +105,19 @@ fun ZipApplySheet(state: ZipUiState, vm: ZipApplyViewModel, onClose: () -> Unit)
             }
         }
         BottomActions(state, vm, onClose)
+        }
+    }
+}
+
+@Composable
+private fun ModeTabs(exploring: Boolean, onSelect: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(false to R.string.zip_tab_apply, true to R.string.zip_tab_explore).forEach { (mode, label) ->
+            FilterChip(selected = exploring == mode, onClick = { onSelect(mode) }, label = { Text(stringResource(label)) })
+        }
     }
 }
 
@@ -315,7 +339,7 @@ private fun BottomActions(state: ZipUiState, vm: ZipApplyViewModel, onClose: () 
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (state.step == ZipStep.APPLIED && state.applied != null) {
+        if (state.step == ZipStep.APPLIED && state.canUndo) {
             OutlinedButton(onClick = vm::undoApply, enabled = !state.busy, modifier = button) {
                 Text(stringResource(R.string.zip_undo))
             }

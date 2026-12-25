@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">Тема приложения, тема редактора и размер шрифта</string>
     <string name="settings_category_behavior_desc">Файлы, вкладки и поиск по проекту</string>
     <string name="settings_category_crash_logs_desc">Сбои и обработанные ошибки; копирование и отправка</string>
-    <string name="settings_category_diagnostics_desc">Опрос статуса Git, журналы сбоев и Git</string>
+    <string name="settings_category_diagnostics_desc">GitHub, сочетания клавиш, терминал, резервная копия и журналы</string>
     <string name="settings_category_editing_desc">Помощь при вводе, панель символов и просмотр</string>
     <string name="settings_category_git_logs_desc">Все операции Git с временем выполнения; копирование и отправка</string>
     <string name="settings_category_github_desc">Профиль и токены доступа для всех репозиториев</string>
@@ -188,8 +188,6 @@
     <string name="settings_find_at_bottom_desc">Показывать панель поиска и замены над панелью символов, а не под верхней панелью.</string>
     <string name="settings_font_size">Размер шрифта</string>
     <string name="settings_font_size_preview">The quick fox { fn(x) }</string>
-    <string name="settings_git_status_polling">Определение статуса Git</string>
-    <string name="settings_git_status_polling_desc">Отслеживает изменения файлов относительно последнего коммита в фоне. Отключите, чтобы экономить заряд и CPU на больших репозиториях.</string>
     <string name="settings_github_account_desc">Имя, email и токен доступа</string>
     <string name="settings_github_account_ready">Токен настроен</string>
     <string name="settings_github_account_title">Аккаунт GitHub</string>

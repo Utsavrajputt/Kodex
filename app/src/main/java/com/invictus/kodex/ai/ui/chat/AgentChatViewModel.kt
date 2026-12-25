@@ -235,6 +235,9 @@ class AgentChatViewModel(
     private val _failure = MutableStateFlow<AiErrorInfo?>(null)
     /** A structured, explained provider error (rate limit, bad key…); plain [error] strings cover everything else. */
     val failure: StateFlow<AiErrorInfo?> = _failure.asStateFlow()
+    private val _canContinue = MutableStateFlow(false)
+    /** The last run ended early (tool limit, Stop or an error); offers a Continue button. */
+    val canContinue: StateFlow<Boolean> = _canContinue.asStateFlow()
     private val _rateLimit = MutableStateFlow<RateLimitInfo?>(null)
     /** Set while a 429 is being waited out; drives the countdown card. */
     val rateLimit: StateFlow<RateLimitInfo?> = _rateLimit.asStateFlow()
@@ -370,6 +373,10 @@ class AgentChatViewModel(
         job?.cancel()
     }
 
+    fun continueRun() {
+        send("Continue from where you left off.", emptyList())
+    }
+
     fun regenerate() {
         if (_busy.value) return
         val list = _messages.value
@@ -390,6 +397,7 @@ class AgentChatViewModel(
         val u = list[idx]
         _messages.value = list.take(idx)
         truncateHistory(u.histPos)
+        _canContinue.value = false
         persistNow()
         return EditDraft(u.text, u.attachments, u.images)
     }
@@ -401,7 +409,9 @@ class AgentChatViewModel(
     private fun startTurn(text: String, attached: List<String>, images: List<ChatImage>) {
         _error.value = null
         _failure.value = null
+        _canContinue.value = false
         val startPos = history.size
+        val turnChat = chatId
         val cachedIndex = _fileIndex.value.toSet()
         val mentions = MENTION.findAll(text).map { it.groupValues[2] }.filter { cachedIndex.isEmpty() || it in cachedIndex }.toList()
         val attachedAll = (attached + mentions).distinct()
@@ -471,7 +481,7 @@ class AgentChatViewModel(
                     ?.let { com.invictus.kodex.ai.Redactor.scrub(it).take(AiPrefs.GLOBAL_INSTRUCTIONS_MAX) }
                 val memory = if (memoryOn) ProjectMemory.load(memDir) else null
                 val globalMemory = if (memoryOn) ProjectMemory.load(globalMemDir) else null
-                r.run(
+                val hitLimit = r.run(
                     AgentPrompt.system(
                         root.name, topLevel, instructions,
                         canPaintImages = toolbox.canRaster, hasGit = gitTools != null, autoApply = auto,
@@ -479,22 +489,29 @@ class AgentChatViewModel(
                     ),
                     history, sink,
                 )
+                if (hitLimit) _canContinue.value = true
                 if (_messages.value.lastOrNull()?.let { it.text.isBlank() && it.steps.isEmpty() } == true) {
                     rollback(startPos, text, "", images)
                     _error.value = "The model returned an empty response"
                 }
             } catch (ce: CancellationException) {
                 cancelled = true
-                rollback(startPos, text, _messages.value.lastOrNull()?.text.orEmpty(), images)
+                // A new / other chat cancels the job too; its history must not be touched.
+                if (chatId == turnChat) {
+                    rollback(startPos, text, _messages.value.lastOrNull()?.text.orEmpty(), images)
+                    _canContinue.value = true
+                }
                 throw ce
             } catch (e: AiException) {
                 failed = true
                 rollback(startPos, text, _messages.value.lastOrNull()?.text.orEmpty(), images)
                 _failure.value = AiErrorPresenter.describe(e.error, providerName())
+                _canContinue.value = true
             } catch (e: Exception) {
                 failed = true
                 rollback(startPos, text, _messages.value.lastOrNull()?.text.orEmpty(), images)
                 _error.value = e.message ?: "Request failed"
+                _canContinue.value = true
             } finally {
                 runner = null
                 _rateLimit.value = null
@@ -521,11 +538,28 @@ class AgentChatViewModel(
 
     private suspend fun providerName(): String = ProviderRegistry.byId(prefs.providerId.first()).displayName
 
-    /** After a failed or stopped turn: drop the half-finished tool trail but keep the question (and any text streamed so far). */
+    /**
+     * After a failed or stopped turn: keep the tool rounds that finished (so Continue knows what was done)
+     * and drop only the half-finished one. With no finished round, keep the question and any streamed text.
+     */
     private fun rollback(startPos: Int, userText: String, partial: String, images: List<ChatImage>) {
-        truncateHistory(startPos)
-        history += AgentMessage.User(userText, images)
-        if (partial.isNotBlank()) history += AgentMessage.Assistant(partial)
+        var end = startPos
+        var i = startPos + 1
+        while (i < history.size) {
+            val m = history[i] as? AgentMessage.Assistant ?: break
+            val results = history.drop(i + 1).takeWhile { it is AgentMessage.ToolResult }.size
+            if (m.calls.isEmpty() || results < m.calls.size) break
+            i += 1 + results
+            end = i
+        }
+        if (end > startPos) {
+            truncateHistory(end)
+            history += AgentMessage.Assistant("(Interrupted before finishing.)")
+        } else {
+            truncateHistory(startPos)
+            history += AgentMessage.User(userText, images)
+            if (partial.isNotBlank()) history += AgentMessage.Assistant(partial)
+        }
     }
 
     private fun finishStreaming() {
@@ -710,6 +744,7 @@ class AgentChatViewModel(
     }
 
     fun newChat() {
+        _canContinue.value = false
         job?.cancel()
         persistNow()
         chatId = UUID.randomUUID().toString()
@@ -719,6 +754,7 @@ class AgentChatViewModel(
         _error.value = null
         _failure.value = null
         _contextUsed.value = 0
+        _canContinue.value = false
         _newChatEpoch.value++
     }
 
@@ -818,7 +854,8 @@ class AgentChatViewModel(
                 val f = File(root, a.path)
                 val ok = when (a.kind) {
                     ChangeKind.CREATE -> !f.exists()
-                    ChangeKind.EDIT, ChangeKind.DELETE -> (if (f.exists()) io.read(f) else null) == a.baseText
+                    ChangeKind.EDIT, ChangeKind.DELETE ->
+                        (if (f.exists()) io.read(f) else null)?.replace("\r\n", "\n") == a.baseText?.replace("\r\n", "\n")
                     else -> FsOps.check(root, FileChange(a.path, a.kind, null, null, "", a.toPath)) == null
                 }
                 if (!ok) stale += a.path
@@ -880,7 +917,7 @@ class AgentChatViewModel(
                 }
                 val f = File(root, e.path)
                 val current = if (f.exists()) io.read(f) else null
-                if (current != e.after) { skipped += e.path; continue }
+                if (current?.replace("\r\n", "\n") != e.after?.replace("\r\n", "\n")) { skipped += e.path; continue }
                 restore(e)
             }
             _lastApplied.value = null

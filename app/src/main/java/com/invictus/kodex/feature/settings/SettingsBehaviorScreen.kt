@@ -54,6 +54,7 @@ fun SettingsBehaviorScreen(
     val restoreTabsOnOpen by viewModel.restoreTabsOnOpen.collectAsStateWithLifecycle()
     val searchDefaultStringsOnly by viewModel.searchDefaultStringsOnly.collectAsStateWithLifecycle()
     val fileTreeHScroll by viewModel.fileTreeHScrollLongNames.collectAsStateWithLifecycle()
+    val showProjectBrowse by viewModel.showProjectBrowse.collectAsStateWithLifecycle()
     val findAtBottom by viewModel.findPanelAtBottom.collectAsStateWithLifecycle()
     val searchExtraExcludes by viewModel.searchExtraExcludes.collectAsStateWithLifecycle()
     val searchMaxFileMb by viewModel.searchMaxFileMb.collectAsStateWithLifecycle()
@@ -109,6 +110,13 @@ fun SettingsBehaviorScreen(
                     subtitle = stringResource(R.string.settings_tree_hscroll_desc),
                     checked = fileTreeHScroll,
                     onCheckedChange = viewModel::setFileTreeHScrollLongNames,
+                )
+                SettingsDivider()
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_project_browse),
+                    subtitle = stringResource(R.string.settings_project_browse_desc),
+                    checked = showProjectBrowse,
+                    onCheckedChange = viewModel::setShowProjectBrowse,
                 )
             }
 

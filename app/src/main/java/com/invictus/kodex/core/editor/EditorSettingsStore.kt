@@ -40,8 +40,9 @@ class EditorSettingsStore(private val context: Context) {
         val RESTORE_TABS_ON_OPEN = booleanPreferencesKey("editor_restore_tabs_on_open")
         val PROJECT_SHEET_SHOW_HIDDEN = booleanPreferencesKey("project_sheet_show_hidden")
         val CLONE_DEFAULT_PARENT = stringPreferencesKey("clone_default_parent")
+        val ALWAYS_SHOW_SHORTCUTS = booleanPreferencesKey("always_show_shortcuts")
+        val SHOW_PROJECT_BROWSE = booleanPreferencesKey("show_project_browse")
         val SPLIT_OUTPUT_DIR = stringPreferencesKey("split_output_dir")
-        val GIT_STATUS_POLLING_ENABLED = booleanPreferencesKey("git_status_polling_enabled")
         val SEARCH_DEFAULT_STRINGS_ONLY = booleanPreferencesKey("search_default_strings_only")
         val SEARCH_EXTRA_EXCLUDES = stringPreferencesKey("search_extra_excludes")
         val SEARCH_MAX_FILE_MB = intPreferencesKey("search_max_file_mb")
@@ -163,10 +164,6 @@ class EditorSettingsStore(private val context: Context) {
         context.editorSettingsDataStore.edit { it[Keys.SPLIT_OUTPUT_DIR] = path }
     }
 
-    /** Settings screen "Git status detection" toggle -- background status polling for the file tree stripes; off by default. */
-    val gitStatusPollingEnabled: Flow<Boolean> = context.editorSettingsDataStore.data
-        .map { it[Keys.GIT_STATUS_POLLING_ENABLED] ?: false }
-
     /** Settings "Search" toggle -- hide values-* (localized strings) folders from file search AND code search; off by default. */
     val searchDefaultStringsOnly: Flow<Boolean> = context.editorSettingsDataStore.data
         .map { it[Keys.SEARCH_DEFAULT_STRINGS_ONLY] ?: false }
@@ -240,8 +237,20 @@ class EditorSettingsStore(private val context: Context) {
         context.editorSettingsDataStore.edit { it[Keys.CLONE_DEFAULT_PARENT] = path }
     }
 
-    suspend fun setGitStatusPollingEnabled(enabled: Boolean) {
-        context.editorSettingsDataStore.edit { it[Keys.GIT_STATUS_POLLING_ENABLED] = enabled }
+    /** Settings > Advanced: list Keyboard shortcuts even with no hardware keyboard. */
+    val alwaysShowShortcuts: Flow<Boolean> = context.editorSettingsDataStore.data
+        .map { it[Keys.ALWAYS_SHOW_SHORTCUTS] ?: false }
+
+    suspend fun setAlwaysShowShortcuts(enabled: Boolean) {
+        context.editorSettingsDataStore.edit { it[Keys.ALWAYS_SHOW_SHORTCUTS] = enabled }
+    }
+
+    /** Settings > Workspace: the Browse section of the in-project "Recent projects" sheet. */
+    val showProjectBrowse: Flow<Boolean> = context.editorSettingsDataStore.data
+        .map { it[Keys.SHOW_PROJECT_BROWSE] ?: true }
+
+    suspend fun setShowProjectBrowse(enabled: Boolean) {
+        context.editorSettingsDataStore.edit { it[Keys.SHOW_PROJECT_BROWSE] = enabled }
     }
 
     suspend fun setThemeId(id: String) {

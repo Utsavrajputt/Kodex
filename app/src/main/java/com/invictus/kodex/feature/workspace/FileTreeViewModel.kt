@@ -16,13 +16,6 @@ import com.invictus.kodex.core.fs.FsEntry
 import com.invictus.kodex.core.fs.FsError
 import com.invictus.kodex.core.fs.FsResult
 import com.invictus.kodex.core.fs.OpenDecision
-import com.invictus.kodex.core.git.GitRepoWatcher
-import com.invictus.kodex.core.git.GitResult
-import com.invictus.kodex.core.git.GitSession
-import com.invictus.kodex.core.git.model.GitPathDecoration
-import com.invictus.kodex.core.git.model.GitStageState
-import com.invictus.kodex.core.git.model.GitWorkingState
-import com.invictus.kodex.core.git.model.GitWorkingTreeStatus
 import com.invictus.kodex.core.project.PathUtil
 import com.invictus.kodex.core.project.ProjectRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -82,21 +75,12 @@ class FileTreeViewModel(
     private val watchEvents = Channel<String>(Channel.UNLIMITED)
     private val watcher = DirectoryWatcher { dir -> watchEvents.trySend(dir.path) }
 
-    /** Git-internal changes (Termux, another app) — refs/HEAD/index moving outside the app. */
-    private val gitChangeEvents = Channel<Unit>(Channel.UNLIMITED)
-    private val gitRepoWatcher = GitRepoWatcher { gitChangeEvents.trySend(Unit) }
-
     /** False until the last project is restored, so the tree never flashes the wrong root. */
     private var ready = false
 
     private val rootPath = MutableStateFlow(root.path)
     private val pinTick = MutableStateFlow(0)
-    private var gitSession: GitSession? = null
-
-    /** Mirrors the Settings "Git status detection" toggle for use in non-suspend call sites. */
-    private var gitStatusPollingEnabled: Boolean = false
-
-    /** Starts the file watcher and git status a moment after a project switch (see [switchRoot]). */
+    /** Starts the file watcher a moment after a project switch (see [switchRoot]). */
     private var settleJob: Job? = null
 
     /** Local project root remembered while browsing a remote SSH workspace. */
@@ -106,7 +90,6 @@ class FileTreeViewModel(
 
     init {
         viewModelScope.launch { debounceWatcherEvents() }
-        viewModelScope.launch { debounceGitEvents() }
         viewModelScope.launch { observePins() }
         viewModelScope.launch { restoreLastProject() }
         viewModelScope.launch { observeSshConnection() }
@@ -118,23 +101,6 @@ class FileTreeViewModel(
         }
         viewModelScope.launch {
             settingsStore.fileTreeHScrollLongNames.collect { on -> publish { copy(hScrollLongNames = on) } }
-        }
-        viewModelScope.launch {
-            settingsStore.gitStatusPollingEnabled.collect { enabled ->
-                val turnedOn = enabled && !gitStatusPollingEnabled
-                val turnedOff = !enabled && gitStatusPollingEnabled
-                gitStatusPollingEnabled = enabled
-                when {
-                    turnedOff -> {
-                        gitRepoWatcher.stop()
-                        if (_uiState.value.gitDecorations.isNotEmpty()) publish { copy(gitDecorations = emptyMap()) }
-                    }
-                    turnedOn -> {
-                        gitRepoWatcher.start(File(root, GIT_DIR))
-                        refreshGitDecorations()
-                    }
-                }
-            }
         }
     }
 
@@ -237,7 +203,7 @@ class FileTreeViewModel(
                 }
                 is com.invictus.kodex.core.ssh.SshConnectionState.Disconnected -> {
                     if (_uiState.value.sshSession != null) {
-                        publish { copy(sshSession = null, gitDecorations = emptyMap()) }
+                        publish { copy(sshSession = null) }
                         switchRoot(localFallbackRoot ?: storageRoot, record = false)
                         localFallbackRoot = null
                     }
@@ -259,7 +225,6 @@ class FileTreeViewModel(
         )
         if (root.path == mirrorDir.path && _uiState.value.sshSession == sessionUi) return
         watcher.stop()
-        gitRepoWatcher.stop()
         loadJobs.values.forEach { it.cancel() }
         loadJobs.clear()
         loading.clear()
@@ -276,7 +241,6 @@ class FileTreeViewModel(
                 renaming = null,
                 dialog = null,
                 rootError = null,
-                gitDecorations = emptyMap(),
                 sshSession = sessionUi,
             )
         }
@@ -340,19 +304,12 @@ class FileTreeViewModel(
             )
         }
         loadDir(newRoot)
-        gitSession = null
         // Watchers and git status are not needed for the first frame; starting them after the screen
         // transition keeps opening a project smooth. A newer switch replaces this one.
         settleJob?.cancel()
         settleJob = viewModelScope.launch {
             delay(SETTLE_AFTER_SWITCH_MS)
             syncWatcher()
-            if (gitStatusPollingEnabled) {
-                gitRepoWatcher.start(File(newRoot, GIT_DIR))
-                refreshGitDecorations()
-            } else {
-                gitRepoWatcher.stop()
-            }
         }
         if (record) viewModelScope.launch { projects.recordOpened(newRoot) }
     }
@@ -453,55 +410,6 @@ class FileTreeViewModel(
         }
         expanded.toList().forEach { loadDir(File(it)) }
         pinTick.update { it + 1 }
-        refreshGitDecorations()
-    }
-
-    /** M7: refresh the git status stripe map for the open project (no-op outside a repo, or when disabled). */
-    private fun refreshGitDecorations() {
-        if (!gitStatusPollingEnabled) return
-        val root = this.root
-        viewModelScope.launch(io) {
-            if (!File(root, ".git").isDirectory) {
-                if (_uiState.value.gitDecorations.isNotEmpty()) {
-                    publish { copy(gitDecorations = emptyMap()) }
-                }
-                return@launch
-            }
-            val session = gitSession ?: GitSession(root).also { gitSession = it }
-            val status = (session.status() as? GitResult.Ok)?.value ?: return@launch
-            val decorations = toDecorations(status)
-            publish { copy(gitDecorations = decorations) }
-        }
-    }
-
-    /** File + folder stripes; a folder shows the highest-priority state inside it. */
-    private fun toDecorations(status: GitWorkingTreeStatus): Map<String, GitPathDecoration> {
-        val map = HashMap<String, GitPathDecoration>()
-        fun put(rel: String, kind: GitPathDecoration.Kind) {
-            val existing = map[rel]
-            if (existing == null || kind.priority > existing.kind.priority) {
-                map[rel] = GitPathDecoration(rel, rel, kind)
-            }
-        }
-        status.changes.forEach { change ->
-            val kind = when {
-                change.staged == GitStageState.CONFLICT ||
-                    change.unstaged == GitWorkingState.CONFLICT -> GitPathDecoration.Kind.CONFLICT
-                change.unstaged == GitWorkingState.UNTRACKED -> GitPathDecoration.Kind.UNTRACKED
-                change.staged == GitStageState.ADDED -> GitPathDecoration.Kind.ADDED
-                change.staged == GitStageState.DELETED ||
-                    change.unstaged == GitWorkingState.DELETED -> GitPathDecoration.Kind.DELETED
-                else -> GitPathDecoration.Kind.MODIFIED
-            }
-            put(change.repoRelativePath, kind)
-            // Aggregate up to every parent folder (but not the root itself).
-            var parent = change.repoRelativePath.substringBeforeLast('/', "")
-            while (parent.isNotEmpty()) {
-                put(parent, kind)
-                parent = parent.substringBeforeLast('/', "")
-            }
-        }
-        return map
     }
 
     private fun reloadIfExpanded(dir: File) {
@@ -599,16 +507,6 @@ class FileTreeViewModel(
             val batch = pending.toList()
             pending.clear()
             batch.filter { it in expanded }.forEach { loadDir(File(it)) }
-        }
-    }
-
-    /** A `git` op run outside the app (Termux, etc.) — refresh the tree + decorations once. */
-    private suspend fun debounceGitEvents() {
-        while (true) {
-            gitChangeEvents.receive()
-            delay(WATCH_DEBOUNCE_MS)
-            while (gitChangeEvents.tryReceive().isSuccess) { /* drain the rest of the burst */ }
-            refreshAll()
         }
     }
 
@@ -904,7 +802,6 @@ class FileTreeViewModel(
 
     override fun onCleared() {
         watcher.stop()
-        gitRepoWatcher.stop()
     }
 
     companion object {

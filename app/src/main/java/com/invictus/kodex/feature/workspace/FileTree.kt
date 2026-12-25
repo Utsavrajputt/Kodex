@@ -53,10 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -72,7 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.invictus.kodex.R
-import com.invictus.kodex.core.git.model.GitPathDecoration
 import com.invictus.kodex.core.search.FileSearchEngine
 import com.invictus.kodex.feature.search.highlightedName
 import com.invictus.kodex.ui.components.expressivePressScale
@@ -164,9 +161,6 @@ fun FileTree(
                         isCutMarked = state.clipboard?.let { it.isCut && it.file.path == row.file.path } == true,
                         canPaste = state.clipboard != null,
                         isPinned = row.file.path in state.pinnedPaths,
-                        decoration = state.gitDecorations[
-                            row.file.path.removePrefix(state.root.path).trim('/'),
-                        ],
                         onEvent = onEvent,
                         onCopyPath = onCopyPath,
                         trackOverflow = hScrollOn,
@@ -312,7 +306,6 @@ private fun FileRow(
     isCutMarked: Boolean,
     canPaste: Boolean,
     isPinned: Boolean,
-    decoration: GitPathDecoration?,
     onEvent: (FileTreeEvent) -> Unit,
     onCopyPath: (File) -> Unit,
     trackOverflow: Boolean,
@@ -340,30 +333,9 @@ private fun FileRow(
     }
 
     Box(modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeightPx = it.height }) {
-        val stripeColor = decoration?.let {
-            when (it.kind) {
-                GitPathDecoration.Kind.CONFLICT -> MaterialTheme.colorScheme.error
-                GitPathDecoration.Kind.DELETED ->
-                    MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-                GitPathDecoration.Kind.MODIFIED -> MaterialTheme.colorScheme.primary
-                GitPathDecoration.Kind.ADDED -> MaterialTheme.colorScheme.tertiary
-                GitPathDecoration.Kind.UNTRACKED -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .let { m ->
-                    if (stripeColor != null) {
-                        m.drawBehind {
-                            drawRect(
-                                color = stripeColor,
-                                topLeft = Offset(0f, size.height * 0.25f),
-                                size = Size(3.dp.toPx(), size.height * 0.5f),
-                            )
-                        }
-                    } else m
-                }
                 .heightIn(min = 44.dp)
                 .expressivePressScale(pressed)
                 .pointerInput(row.file.path, isRenaming) {

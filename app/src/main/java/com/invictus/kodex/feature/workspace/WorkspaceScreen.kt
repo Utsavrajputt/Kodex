@@ -608,6 +608,10 @@ fun WorkspaceScreen(
     }
 
     if (showProjectSheet) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val showBrowse by remember(context) {
+            com.invictus.kodex.core.editor.EditorSettingsStore(context.applicationContext).showProjectBrowse
+        }.collectAsStateWithLifecycle(initialValue = true)
         OpenProjectSheet(
             state = projectsState,
             currentRoot = state.root,
@@ -619,6 +623,8 @@ fun WorkspaceScreen(
             },
             onCopyPath = copyPath,
             onDismiss = { showProjectSheet = false },
+            // With no recents there would be nothing to pick, so Browse stays.
+            showBrowse = showBrowse || projectsState.recents.isEmpty(),
         )
     }
 }
@@ -790,14 +796,6 @@ private fun WorkspaceTopBar(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_open_folder)) },
-                        leadingIcon = { Icon(XIcons.FolderOpen, contentDescription = null) },
-                        onClick = {
-                            menuOpen = false
-                            onOpenProjectSheet()
-                        },
-                    )
-                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_open_file)) },
                         leadingIcon = { Icon(XIcons.InsertDriveFile, contentDescription = null) },
                         onClick = {
@@ -805,7 +803,6 @@ private fun WorkspaceTopBar(
                             onOpenFile()
                         },
                     )
-                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_refresh)) },
                         leadingIcon = { Icon(XIcons.Refresh, contentDescription = null) },
