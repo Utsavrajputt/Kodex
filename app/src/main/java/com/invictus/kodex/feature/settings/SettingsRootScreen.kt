@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,7 +35,7 @@ enum class SettingsCategory {
     Appearance,
     Editing,
     Behavior,
-    Keybindings,
+    GitHub,
     Ai,
     Diagnostics,
     About,
@@ -42,7 +43,7 @@ enum class SettingsCategory {
 
 private enum class SettingsSubScreen {
     None,
-    GitHub,
+    Keybindings,
     GitHubAccount,
     CrashLogs,
     GitLogs,
@@ -50,7 +51,15 @@ private enum class SettingsSubScreen {
     Terminal,
 }
 
-/** Root of the Settings screen. Order: Appearance, Editor, Workspace, AI Assistant, Advanced, About. */
+private class RootRow(
+    val category: SettingsCategory,
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val open: () -> Unit,
+)
+
+/** Root of the Settings screen. Order: Appearance, Editor, Workspace | GitHub, AI Assistant | Tools, About. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRootScreen(
@@ -89,15 +98,15 @@ fun SettingsRootScreen(
         if (isTablet) {
             activeSubScreen = when (dest) {
                 SettingsDest.Terminal -> SettingsSubScreen.Terminal
-                SettingsDest.GitHub -> SettingsSubScreen.GitHub
+                SettingsDest.Keybindings -> SettingsSubScreen.Keybindings
                 else -> SettingsSubScreen.None
             }
             selectedCategory = when (dest) {
                 SettingsDest.Appearance -> SettingsCategory.Appearance
                 SettingsDest.Editing -> SettingsCategory.Editing
                 SettingsDest.Behavior -> SettingsCategory.Behavior
-                SettingsDest.Keybindings -> SettingsCategory.Keybindings
-                SettingsDest.GitHub -> SettingsCategory.Diagnostics
+                SettingsDest.Keybindings -> SettingsCategory.Editing
+                SettingsDest.GitHub -> SettingsCategory.GitHub
                 SettingsDest.Ai -> SettingsCategory.Ai
                 SettingsDest.Diagnostics, SettingsDest.Terminal -> SettingsCategory.Diagnostics
                 SettingsDest.About -> SettingsCategory.About
@@ -153,124 +162,69 @@ fun SettingsRootScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
             ) {
-                SettingsSectionCard {
-                    CategoryRow(
-                        icon = XIcons.Palette,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.settings_section_appearance),
-                        subtitle = stringResource(R.string.settings_category_appearance_desc),
-                        isFirst = true,
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.Appearance && activeSubScreen == SettingsSubScreen.None,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.Appearance
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenAppearance()
-                            }
-                        },
-                    )
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Edit,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.settings_section_editing),
-                        subtitle = stringResource(R.string.settings_category_editing_desc),
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.Editing && activeSubScreen == SettingsSubScreen.None,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.Editing
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenEditing()
-                            }
-                        },
-                    )
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Folder,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.settings_section_behavior),
-                        subtitle = stringResource(R.string.settings_category_behavior_desc),
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.Behavior && activeSubScreen == SettingsSubScreen.None,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.Behavior
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenBehavior()
-                            }
-                        },
-                    )
-                    if (showShortcuts) {
-                        CategoryRowGap()
-                        CategoryRow(
-                            icon = XIcons.Tune,
-                            chevron = XIcons.ChevronRight,
-                            title = stringResource(R.string.keybindings_title),
-                            subtitle = stringResource(R.string.settings_keybindings_desc),
-                            isSelected = inTabletMode && selectedCategory == SettingsCategory.Keybindings && activeSubScreen == SettingsSubScreen.None,
-                            onClick = {
-                                if (inTabletMode) {
-                                    selectedCategory = SettingsCategory.Keybindings
-                                    activeSubScreen = SettingsSubScreen.None
-                                } else {
-                                    onOpenKeybindings()
-                                }
-                            },
-                        )
+                val ai = if (onOpenAi != null || (inTabletMode && com.invictus.kodex.ai.AiFlavor.gate != null)) {
+                    RootRow(
+                        SettingsCategory.Ai, XIcons.AutoAwesome, "AI Assistant",
+                        if (aiEnabled) "Provider, model, memory" else "Off",
+                    ) { onOpenAi?.invoke() }
+                } else null
+                val groups = listOf(
+                    listOf(
+                        RootRow(
+                            SettingsCategory.Appearance, XIcons.Palette, stringResource(R.string.settings_section_appearance),
+                            stringResource(R.string.settings_category_appearance_desc), onOpenAppearance,
+                        ),
+                        RootRow(
+                            SettingsCategory.Editing, XIcons.Edit, stringResource(R.string.settings_section_editing),
+                            stringResource(R.string.settings_category_editing_desc), onOpenEditing,
+                        ),
+                        RootRow(
+                            SettingsCategory.Behavior, XIcons.Folder, stringResource(R.string.settings_section_behavior),
+                            stringResource(R.string.settings_category_behavior_desc), onOpenBehavior,
+                        ),
+                    ),
+                    listOfNotNull(
+                        RootRow(
+                            SettingsCategory.GitHub, XIcons.Commit, stringResource(R.string.settings_section_github),
+                            stringResource(R.string.settings_category_github_desc), onOpenGitHub,
+                        ),
+                        ai,
+                    ),
+                    listOf(
+                        RootRow(
+                            SettingsCategory.Diagnostics, XIcons.Tools, stringResource(R.string.settings_section_diagnostics),
+                            stringResource(R.string.settings_category_diagnostics_desc), onOpenDiagnostics,
+                        ),
+                        RootRow(
+                            SettingsCategory.About, XIcons.Info, stringResource(R.string.about_title),
+                            stringResource(R.string.settings_category_about_desc), onOpenAbout,
+                        ),
+                    ),
+                )
+                groups.forEach { rows ->
+                    SettingsSectionCard(modifier = Modifier.padding(bottom = 14.dp)) {
+                        rows.forEachIndexed { index, row ->
+                            if (index > 0) CategoryRowGap()
+                            CategoryRow(
+                                icon = row.icon,
+                                chevron = XIcons.ChevronRight,
+                                title = row.title,
+                                subtitle = row.subtitle,
+                                isFirst = index == 0,
+                                isLast = index == rows.lastIndex,
+                                isSelected = inTabletMode && selectedCategory == row.category &&
+                                    activeSubScreen == SettingsSubScreen.None,
+                                onClick = {
+                                    if (inTabletMode) {
+                                        selectedCategory = row.category
+                                        activeSubScreen = SettingsSubScreen.None
+                                    } else {
+                                        row.open()
+                                    }
+                                },
+                            )
+                        }
                     }
-                    if (onOpenAi != null || (inTabletMode && com.invictus.kodex.ai.AiFlavor.gate != null)) {
-                        CategoryRowGap()
-                        CategoryRow(
-                            icon = XIcons.AutoAwesome,
-                            chevron = XIcons.ChevronRight,
-                            title = "AI Assistant",
-                            subtitle = if (aiEnabled) "Provider, model, memory and privacy" else "Off",
-                            isSelected = inTabletMode && selectedCategory == SettingsCategory.Ai,
-                            onClick = {
-                                if (inTabletMode) {
-                                    selectedCategory = SettingsCategory.Ai
-                                    activeSubScreen = SettingsSubScreen.None
-                                } else {
-                                    onOpenAi?.invoke()
-                                }
-                            },
-                        )
-                    }
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Bolt,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.settings_section_diagnostics),
-                        subtitle = stringResource(R.string.settings_category_diagnostics_desc),
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.Diagnostics,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.Diagnostics
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenDiagnostics()
-                            }
-                        },
-                    )
-                    CategoryRowGap()
-                    CategoryRow(
-                        icon = XIcons.Info,
-                        chevron = XIcons.ChevronRight,
-                        title = stringResource(R.string.about_title),
-                        subtitle = stringResource(R.string.settings_category_about_desc),
-                        isLast = true,
-                        isSelected = inTabletMode && selectedCategory == SettingsCategory.About,
-                        onClick = {
-                            if (inTabletMode) {
-                                selectedCategory = SettingsCategory.About
-                                activeSubScreen = SettingsSubScreen.None
-                            } else {
-                                onOpenAbout()
-                            }
-                        },
-                    )
                 }
             }
         }
@@ -285,11 +239,11 @@ fun SettingsRootScreen(
                 Crossfade(targetState = Pair(selectedCategory, activeSubScreen), label = "settings_detail") { (cat, sub) ->
                     Box(modifier = Modifier.fillMaxSize()) {
                         when (sub) {
-                            SettingsSubScreen.GitHub -> SettingsGitHubScreen(
+                            SettingsSubScreen.Keybindings -> SettingsKeybindingsScreen(
+                                viewModel = effectiveEditorVm,
                                 onBack = { activeSubScreen = SettingsSubScreen.None },
-                                onOpenAccount = { activeSubScreen = SettingsSubScreen.GitHubAccount },
                             )
-                            SettingsSubScreen.GitHubAccount -> SettingsGitHubAccountScreen(onBack = { activeSubScreen = SettingsSubScreen.GitHub })
+                            SettingsSubScreen.GitHubAccount -> SettingsGitHubAccountScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
                             SettingsSubScreen.CrashLogs -> CrashLogsScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
                             SettingsSubScreen.GitLogs -> GitLogsScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
                             SettingsSubScreen.Libraries -> LibrariesScreen(onBack = { activeSubScreen = SettingsSubScreen.None })
@@ -305,15 +259,16 @@ fun SettingsRootScreen(
                                     )
                                     SettingsCategory.Editing -> SettingsEditingScreen(
                                         viewModel = effectiveEditorVm,
+                                        onOpenKeybindings = { activeSubScreen = SettingsSubScreen.Keybindings },
                                         onBack = onBack,
                                     )
                                     SettingsCategory.Behavior -> SettingsBehaviorScreen(
                                         viewModel = effectiveEditorVm,
                                         onBack = onBack,
                                     )
-                                    SettingsCategory.Keybindings -> SettingsKeybindingsScreen(
-                                        viewModel = effectiveEditorVm,
+                                    SettingsCategory.GitHub -> SettingsGitHubScreen(
                                         onBack = onBack,
+                                        onOpenAccount = { activeSubScreen = SettingsSubScreen.GitHubAccount },
                                     )
                                     SettingsCategory.Ai -> {
                                         com.invictus.kodex.ai.AiFlavor.gate?.SettingsAiScreen(onBack = onBack)
@@ -326,7 +281,6 @@ fun SettingsRootScreen(
                                         onOpenGitLogs = { activeSubScreen = SettingsSubScreen.GitLogs },
                                         onOpenTerminalSettings = { activeSubScreen = SettingsSubScreen.Terminal },
                                         onOpenTermuxSetup = onOpenTermuxSetup,
-                                        onOpenGitHub = { activeSubScreen = SettingsSubScreen.GitHub },
                                     )
                                     SettingsCategory.About -> AboutScreen(
                                         onBack = onBack,

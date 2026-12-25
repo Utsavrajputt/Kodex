@@ -3,7 +3,7 @@ package com.invictus.kodex.feature.zipapply
 import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
-import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,12 +13,10 @@ import com.invictus.kodex.ai.diff.DiffEngine
 import com.invictus.kodex.ai.diff.DiffLine
 import com.invictus.kodex.ai.diff.LineType
 import com.invictus.kodex.core.git.GitResult
+import com.invictus.kodex.core.git.model.GitWorkingState
 import com.invictus.kodex.core.zipapply.ZipApplyEngine
 import com.invictus.kodex.core.zipapply.ZipChange
 import com.invictus.kodex.core.zipapply.ZipContents
-import com.invictus.kodex.core.zipapply.ZipExplore
-import com.invictus.kodex.core.zipapply.ZipNode
-import com.invictus.kodex.core.zipapply.ZipPreview
 import com.invictus.kodex.core.zipapply.ZipPrefs
 import com.invictus.kodex.core.zipapply.ZipProjectMode
 import kotlinx.coroutines.Dispatchers
@@ -60,12 +58,6 @@ data class ZipUiState(
     /** Name of an earlier applied zip that can still be undone. */
     val previousApply: String? = null,
     val leaveForGit: Boolean = false,
-    val exploring: Boolean = false,
-    val entries: List<ZipNode> = emptyList(),
-    val folder: String = "",
-    val selected: Set<String> = emptySet(),
-    val preview: ZipPreview? = null,
-    val exploreNote: String? = null,
 )
 
 class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
@@ -77,29 +69,25 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
 
     private var contents: ZipContents? = null
     private var loadJob: Job? = null
-    private var explorer: ZipExplore? = null
+    private var source: Uri? = null
 
     private fun text(id: Int, vararg args: Any) = getApplication<Application>().getString(id, *args)
 
     fun load(uri: Uri) {
         if (contents != null || loadJob != null) return
+        source = uri
         loadJob = viewModelScope.launch {
             val projects = runCatching {
                 container.projectRepository.recents.first().map { it.file }.filter { it.isDirectory }
             }.getOrDefault(emptyList())
             try {
-                // A private copy: the browser needs random access, which a content uri cannot give.
-                val (name, file) = withContext(Dispatchers.IO) { copyZip(uri) }
-                val browser = withContext(Dispatchers.IO) { ZipExplore(file) }
-                explorer = browser
-                _state.update { it.copy(zipName = name, projects = projects, entries = browser.nodes) }
-                // Too big or odd to apply still leaves it open for browsing.
-                val zip = withContext(Dispatchers.IO) { file.inputStream().use { ZipApplyEngine.read(it, name) } }
+                val zip = withContext(Dispatchers.IO) { readZip(uri) }
                 contents = zip
+                _state.update { it.copy(zipName = zip.name, projects = projects) }
                 val target = withContext(Dispatchers.IO) { ZipApplyEngine.guess(zip, projects) }
                 val manifest = zip.manifest
-                val matched = projects.isNotEmpty() && ((target?.score ?: 0.0) >= MATCH_SCORE ||
-                    manifest.commit != null || manifest.delete.isNotEmpty() || manifest.rename.isNotEmpty())
+                val matched = (target?.score ?: 0.0) >= MATCH_SCORE ||
+                    manifest.delete.isNotEmpty() || manifest.rename.isNotEmpty()
                 val guess = target?.let { projects[it.index] }
                 val latest = container.projectRepository.latestRecent()?.takeIf { it.isDirectory }
                 // Instant mode never writes a zip that does not look like it belongs to a project.
@@ -109,7 +97,6 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
                     ZipProjectMode.LAST -> latest
                     ZipProjectMode.ASK -> null
                 }
-                _state.update { it.copy(exploring = !matched) }
                 when {
                     picked != null -> open(picked)
                     projects.isEmpty() ->
@@ -118,10 +105,7 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 _state.update {
-                    it.copy(
-                        step = ZipStep.REVIEW, projects = projects, exploring = explorer != null,
-                        error = e.message ?: e.javaClass.simpleName,
-                    )
+                    it.copy(step = ZipStep.REVIEW, projects = projects, error = e.message ?: e.javaClass.simpleName)
                 }
             }
         }
@@ -132,61 +116,21 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
         if (instant && _state.value.error == null) applySelected()
     }
 
-    private fun copyZip(uri: Uri): Pair<String, File> {
+    private fun readZip(uri: Uri): ZipContents {
         val resolver = getApplication<Application>().contentResolver
-        val name = (if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+        val name = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        } else null) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "changes.zip"
-        val file = File(getApplication<Application>().cacheDir, "zip_open.zip")
+        } else null
+        val shown = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "changes.zip"
+        if (name != null && !name.endsWith(".zip", true) && !name.endsWith(".kodex", true)) {
+            error(text(R.string.zip_wrong_type))
+        }
         val input = resolver.openInputStream(uri) ?: error(text(R.string.zip_cannot_read))
-        input.use { from -> file.outputStream().use { from.copyTo(it) } }
-        return name to file
-    }
-
-    // ---- explore ----
-
-    fun setExploring(on: Boolean) = _state.update { it.copy(exploring = on) }
-
-    fun openFolder(path: String) = _state.update { it.copy(folder = path, preview = null) }
-
-    fun select(path: String, on: Boolean) =
-        _state.update { it.copy(selected = if (on) it.selected + path else it.selected - path) }
-
-    fun closePreview() = _state.update { it.copy(preview = null) }
-
-    fun preview(node: ZipNode) {
-        val browser = explorer ?: return
-        viewModelScope.launch {
-            val p = withContext(Dispatchers.IO) { runCatching { browser.preview(node) }.getOrNull() }
-            _state.update { it.copy(preview = p ?: ZipPreview(node.name, null, null)) }
-        }
-    }
-
-    /** Extracts the ticked entries (everything when none) into a new folder, never over existing files. */
-    fun extract(intoProject: Boolean) {
-        val browser = explorer ?: return
-        val s = _state.value
-        if (s.busy) return
-        val parent = if (intoProject) s.project ?: return
-        else Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        _state.update { it.copy(busy = true, exploreNote = null) }
-        viewModelScope.launch {
-            val note = withContext(Dispatchers.IO) {
-                runCatching {
-                    val (dir, count) = browser.extract(s.selected, parent, s.zipName.removeSuffix(".zip"))
-                    text(R.string.zip_extracted, count, dir.path)
-                }.getOrElse { it.message ?: it.javaClass.simpleName }
-            }
-            _state.update { it.copy(busy = false, exploreNote = note, selected = emptySet()) }
-        }
+        return input.use { ZipApplyEngine.read(it, shown) }
     }
 
     fun toggleAll(on: Boolean) = _state.update { s -> s.copy(items = s.items.map { it.copy(included = on) }) }
-
-    override fun onCleared() {
-        runCatching { explorer?.close() }
-    }
 
     fun selectProject(dir: File) {
         val step = _state.value.step
@@ -259,10 +203,13 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val head = if (s.isRepo) ZipUndo.head(getApplication(), dir) else ""
                 withContext(Dispatchers.IO) { undo.apply(dir, s.zipName, head, chosen) }
+                val notes = mutableListOf(text(R.string.zip_applied, chosen.size))
+                if (s.isRepo && ZipPrefs.autoStage) notes += stage(dir, chosen.flatMap { it.paths })
+                if (ZipPrefs.deleteAfter) notes += deleteSource()
                 _state.update {
                     it.copy(
                         step = ZipStep.APPLIED, busy = false, previousApply = null, canUndo = true,
-                        note = text(R.string.zip_applied, chosen.size),
+                        note = notes.joinToString("\n"),
                     )
                 }
                 if (s.isRepo && ZipPrefs.openGit) openGit()
@@ -270,6 +217,40 @@ class ZipApplyViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(busy = false, error = e.message) }
             }
         }
+    }
+
+    /** Stages exactly the applied files; ignored ones and conflicts stay out. Returns the line to show. */
+    private suspend fun stage(dir: File, paths: List<String>): String = try {
+        ZipUndo.withSession(getApplication(), dir) { session ->
+            val status = when (val r = session.status()) {
+                is GitResult.Ok -> r.value
+                is GitResult.Err -> error(r.error.message)
+            }
+            val wanted = paths.toHashSet()
+            val changed = status.changes.filter {
+                it.repoRelativePath in wanted &&
+                    it.unstaged != GitWorkingState.NONE && it.unstaged != GitWorkingState.CONFLICT
+            }.map { it.repoRelativePath }
+            if (changed.isNotEmpty()) {
+                val r = session.stagePaths(changed) { _, _ -> }
+                if (r is GitResult.Err) error(r.error.message)
+            }
+            text(R.string.zip_staged, changed.size)
+        }
+    } catch (e: Exception) {
+        text(R.string.zip_stage_failed, e.message.orEmpty())
+    }
+
+    /** Best effort: many apps share a read-only copy that cannot be deleted. */
+    private suspend fun deleteSource(): String = withContext(Dispatchers.IO) {
+        val uri = source ?: return@withContext text(R.string.zip_delete_failed)
+        val resolver = getApplication<Application>().contentResolver
+        val deleted = runCatching {
+            if (uri.scheme == ContentResolver.SCHEME_FILE) File(uri.path!!).delete()
+            else if (DocumentsContract.isDocumentUri(getApplication(), uri)) DocumentsContract.deleteDocument(resolver, uri)
+            else resolver.delete(uri, null, null) > 0
+        }.getOrDefault(false)
+        text(if (deleted) R.string.zip_deleted else R.string.zip_delete_failed)
     }
 
     /** Hands over to the Git screen; the activity starts MainActivity and closes. */

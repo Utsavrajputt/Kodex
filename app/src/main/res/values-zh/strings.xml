@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">应用主题、编辑器主题和字体大小</string>
     <string name="settings_category_behavior_desc">文件、标签页和项目搜索</string>
     <string name="settings_category_crash_logs_desc">崩溃和已处理的错误；可复制或分享</string>
-    <string name="settings_category_diagnostics_desc">GitHub、键盘快捷键、终端、备份和日志</string>
+    <string name="settings_category_diagnostics_desc">终端、备份、日志和存储</string>
     <string name="settings_category_editing_desc">输入辅助、符号栏和预览</string>
     <string name="settings_category_git_logs_desc">每个 Git 操作及耗时；可复制或分享</string>
     <string name="settings_category_github_desc">适用于所有仓库的身份和访问令牌</string>
@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">外观</string>
     <string name="settings_section_behavior">工作区</string>
     <string name="settings_section_crash_logs">崩溃日志</string>
-    <string name="settings_section_diagnostics">高级</string>
+    <string name="settings_section_diagnostics">工具</string>
     <string name="settings_section_editing">编辑器</string>
     <string name="settings_section_git_logs">Git 日志</string>
     <string name="settings_section_github">GitHub</string>

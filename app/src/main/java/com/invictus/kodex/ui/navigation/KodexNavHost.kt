@@ -287,7 +287,6 @@ fun KodexNavHost(
         }
         composable(Routes.SETTINGS_DIAGNOSTICS) {
             SettingsDiagnosticsScreen(
-                onOpenGitHub = { navController.navigate(Routes.SETTINGS_GITHUB) },
                 viewModel = editorViewModel,
                 onBack = { navController.popBackStack() },
                 onOpenCrashLogs = { navController.navigate(Routes.SETTINGS_CRASH_LOGS) },
@@ -311,6 +310,7 @@ fun KodexNavHost(
         composable(Routes.SETTINGS_EDITING) {
             SettingsEditingScreen(
                 viewModel = editorViewModel,
+                onOpenKeybindings = { navController.navigate(Routes.SETTINGS_KEYBINDINGS) },
                 onBack = { navController.popBackStack() },
             )
         }

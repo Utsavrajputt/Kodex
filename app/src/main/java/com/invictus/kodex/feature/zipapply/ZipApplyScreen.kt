@@ -2,7 +2,7 @@
 
 package com.invictus.kodex.feature.zipapply
 
-import androidx.compose.material3.FilterChip
+import com.invictus.kodex.core.zipapply.ZipPrefs
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,18 +63,14 @@ private const val SHEET_TALL = 0.88f
 
 @Composable
 fun ZipApplySheet(state: ZipUiState, vm: ZipApplyViewModel, onClose: () -> Unit) {
-    var listOpen by rememberSaveable { mutableStateOf(true) }
+    var listOpen by rememberSaveable { mutableStateOf(!ZipPrefs.collapseList) }
     var openDiff by rememberSaveable { mutableStateOf<String?>(null) }
     // Half the screen; it only grows while the file list is open.
-    ZipSheetFrame(busy = state.busy, onClose = onClose, heightFraction = if (listOpen || state.exploring) SHEET_TALL else SHEET_HALF) {
+    ZipSheetFrame(busy = state.busy, onClose = onClose, heightFraction = if (listOpen) SHEET_TALL else SHEET_HALF) {
         Header(state, vm)
         if (state.step == ZipStep.LOADING || state.busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         }
-        if (state.entries.isNotEmpty()) ModeTabs(state.exploring, vm::setExploring)
-        if (state.exploring) {
-            ZipExploreBody(state, vm)
-        } else {
         LazyColumn(
             Modifier.weight(1f, fill = false).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -105,19 +101,6 @@ fun ZipApplySheet(state: ZipUiState, vm: ZipApplyViewModel, onClose: () -> Unit)
             }
         }
         BottomActions(state, vm, onClose)
-        }
-    }
-}
-
-@Composable
-private fun ModeTabs(exploring: Boolean, onSelect: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf(false to R.string.zip_tab_apply, true to R.string.zip_tab_explore).forEach { (mode, label) ->
-            FilterChip(selected = exploring == mode, onClick = { onSelect(mode) }, label = { Text(stringResource(label)) })
-        }
     }
 }
 

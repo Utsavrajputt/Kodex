@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">Tema de la app, tema del editor y tamaño de fuente</string>
     <string name="settings_category_behavior_desc">Archivos, pestañas y búsqueda en proyectos</string>
     <string name="settings_category_crash_logs_desc">Fallos y errores gestionados; copia o comparte</string>
-    <string name="settings_category_diagnostics_desc">GitHub, atajos, terminal, copia de seguridad y registros</string>
+    <string name="settings_category_diagnostics_desc">Terminal, copia de seguridad, registros y almacenamiento</string>
     <string name="settings_category_editing_desc">Ayudas de escritura, barra de símbolos y vista previa</string>
     <string name="settings_category_git_logs_desc">Cada operación de Git con sus tiempos; copia o comparte</string>
     <string name="settings_category_github_desc">Identidad y tokens de acceso para todos los repositorios</string>
@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_section_behavior">Espacio de trabajo</string>
     <string name="settings_section_crash_logs">Registros de fallos</string>
-    <string name="settings_section_diagnostics">Avanzado</string>
+    <string name="settings_section_diagnostics">Herramientas</string>
     <string name="settings_section_editing">Editor</string>
     <string name="settings_section_git_logs">Registros de Git</string>
     <string name="settings_section_github">GitHub</string>

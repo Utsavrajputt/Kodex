@@ -17,6 +17,9 @@ object ZipPrefs {
     const val KEY_INSTANT = "zip_instant"
     const val KEY_OPEN_GIT = "zip_open_git"
     const val KEY_PROJECT_MODE = "zip_project_mode"
+    const val KEY_AUTO_STAGE = "zip_auto_stage"
+    const val KEY_DELETE_AFTER = "zip_delete_after"
+    const val KEY_COLLAPSE_LIST = "zip_collapse_list"
     private const val ACTIVITY = "com.invictus.kodex.feature.zipapply.ZipApplyActivity"
 
     var enabled by mutableStateOf(true)
@@ -24,6 +27,12 @@ object ZipPrefs {
     var instant by mutableStateOf(false)
         private set
     var openGit by mutableStateOf(false)
+        private set
+    var autoStage by mutableStateOf(false)
+        private set
+    var deleteAfter by mutableStateOf(false)
+        private set
+    var collapseList by mutableStateOf(false)
         private set
     var projectMode by mutableStateOf(ZipProjectMode.AUTO)
         private set
@@ -37,6 +46,9 @@ object ZipPrefs {
         openGit = p.getBoolean(KEY_OPEN_GIT, false)
         projectMode = ZipProjectMode.entries.firstOrNull { it.name == p.getString(KEY_PROJECT_MODE, null) }
             ?: ZipProjectMode.AUTO
+        autoStage = p.getBoolean(KEY_AUTO_STAGE, false)
+        deleteAfter = p.getBoolean(KEY_DELETE_AFTER, false)
+        collapseList = p.getBoolean(KEY_COLLAPSE_LIST, false)
         syncShareEntry(context)
     }
 
@@ -54,6 +66,21 @@ object ZipPrefs {
     fun setOpenGit(context: Context, value: Boolean) {
         openGit = value
         prefs(context).edit().putBoolean(KEY_OPEN_GIT, value).apply()
+    }
+
+    fun setAutoStage(context: Context, value: Boolean) {
+        autoStage = value
+        prefs(context).edit().putBoolean(KEY_AUTO_STAGE, value).apply()
+    }
+
+    fun setDeleteAfter(context: Context, value: Boolean) {
+        deleteAfter = value
+        prefs(context).edit().putBoolean(KEY_DELETE_AFTER, value).apply()
+    }
+
+    fun setCollapseList(context: Context, value: Boolean) {
+        collapseList = value
+        prefs(context).edit().putBoolean(KEY_COLLAPSE_LIST, value).apply()
     }
 
     fun setProjectMode(context: Context, value: ZipProjectMode) {

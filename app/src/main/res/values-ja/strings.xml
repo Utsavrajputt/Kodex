@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">アプリのテーマ、エディタのテーマ、フォントサイズ</string>
     <string name="settings_category_behavior_desc">ファイル、タブ、プロジェクト検索</string>
     <string name="settings_category_crash_logs_desc">クラッシュと処理済みエラー。コピーや共有ができます</string>
-    <string name="settings_category_diagnostics_desc">GitHub、キーボードショートカット、ターミナル、バックアップ、ログ</string>
+    <string name="settings_category_diagnostics_desc">ターミナル、バックアップ、ログ、ストレージ</string>
     <string name="settings_category_editing_desc">入力補助、記号バー、プレビュー</string>
     <string name="settings_category_git_logs_desc">すべての Git 操作と所要時間。コピーや共有ができます</string>
     <string name="settings_category_github_desc">すべてのリポジトリで使う ID とアクセストークン</string>
@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">外観</string>
     <string name="settings_section_behavior">ワークスペース</string>
     <string name="settings_section_crash_logs">クラッシュログ</string>
-    <string name="settings_section_diagnostics">詳細</string>
+    <string name="settings_section_diagnostics">ツール</string>
     <string name="settings_section_editing">エディタ</string>
     <string name="settings_section_git_logs">Git ログ</string>
     <string name="settings_section_github">GitHub</string>

@@ -262,6 +262,7 @@ class SettingsBackup(context: Context) {
             "project_sheet_show_hidden", "clone_default_parent", "git_status_polling_enabled",
             "file_tree_show_hidden", "file_tree_hscroll_long_names", "browse_shortcuts",
             "zip_enabled", "zip_instant", "zip_open_git", "zip_project_mode",
+            "zip_auto_stage", "zip_delete_after", "zip_collapse_list", "show_project_browse", "always_show_shortcuts",
         )
     }
 }

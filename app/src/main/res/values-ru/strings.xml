@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">Тема приложения, тема редактора и размер шрифта</string>
     <string name="settings_category_behavior_desc">Файлы, вкладки и поиск по проекту</string>
     <string name="settings_category_crash_logs_desc">Сбои и обработанные ошибки; копирование и отправка</string>
-    <string name="settings_category_diagnostics_desc">GitHub, сочетания клавиш, терминал, резервная копия и журналы</string>
+    <string name="settings_category_diagnostics_desc">Терминал, резервная копия, журналы и хранилище</string>
     <string name="settings_category_editing_desc">Помощь при вводе, панель символов и просмотр</string>
     <string name="settings_category_git_logs_desc">Все операции Git с временем выполнения; копирование и отправка</string>
     <string name="settings_category_github_desc">Профиль и токены доступа для всех репозиториев</string>
@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_section_behavior">Рабочее пространство</string>
     <string name="settings_section_crash_logs">Журналы сбоев</string>
-    <string name="settings_section_diagnostics">Дополнительно</string>
+    <string name="settings_section_diagnostics">Инструменты</string>
     <string name="settings_section_editing">Редактор</string>
     <string name="settings_section_git_logs">Журналы Git</string>
     <string name="settings_section_github">GitHub</string>

@@ -129,9 +129,7 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.settings_find_at_bottom, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_find_at_bottom_desc),
     E(R.string.settings_search_default_strings, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_search_default_strings_desc),
     E(R.string.settings_search_excludes, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_search_excludes_desc),
-    E(R.string.settings_zip_enabled, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_enabled_desc),
-    E(R.string.settings_zip_open_git, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_open_git_desc),
-    E(R.string.settings_zip_instant, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_instant_desc),
+    E(R.string.zip_title, C_BEHAVIOR, SettingsDest.Behavior, R.string.settings_zip_row_desc),
     // Keyboard shortcuts
     E(R.string.keybindings_title, C_KEYS, SettingsDest.Keybindings),
     // GitHub
@@ -151,7 +149,8 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.terminal_set_in_app, C_TERMINAL, SettingsDest.Terminal),
     E(R.string.termux_run_clear_history, C_TERMINAL, SettingsDest.Terminal, R.string.terminal_set_run_history_desc),
     // Advanced / diagnostics
-    E(R.string.settings_always_shortcuts, C_DIAG, SettingsDest.Diagnostics, R.string.settings_always_shortcuts_desc),
+    E(R.string.settings_always_shortcuts, C_EDITING, SettingsDest.Editing, R.string.settings_always_shortcuts_desc),
+    E(R.string.settings_clear_cache, C_DIAG, SettingsDest.Diagnostics),
     E(R.string.settings_backup_title, C_DIAG, SettingsDest.Diagnostics, R.string.settings_backup_desc),
     E(R.string.terminal_title, C_DIAG, SettingsDest.Diagnostics, R.string.terminal_settings_row_desc),
     E(R.string.menu_termux_setup, C_DIAG, SettingsDest.Diagnostics, R.string.termux_setup_row_desc),

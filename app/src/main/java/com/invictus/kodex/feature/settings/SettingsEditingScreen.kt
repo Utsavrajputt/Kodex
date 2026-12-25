@@ -39,7 +39,10 @@ fun SettingsEditingScreen(
     viewModel: EditorViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenKeybindings: () -> Unit = {},
 ) {
+    val alwaysShowShortcuts by viewModel.alwaysShowShortcuts.collectAsStateWithLifecycle()
+    val showShortcuts = showKeyboardShortcuts(viewModel)
     val autocompleteEnabled by viewModel.autocompleteEnabled.collectAsStateWithLifecycle()
     val pairCursorEnabled by viewModel.pairCursorEnabled.collectAsStateWithLifecycle()
     val magnifierEnabled by viewModel.magnifierEnabled.collectAsStateWithLifecycle()
@@ -79,6 +82,25 @@ fun SettingsEditingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
+            SettingsSectionHeader(stringResource(R.string.keybindings_title))
+            SettingsSectionCard {
+                if (showShortcuts) {
+                    ClickableSettingRow(
+                        title = stringResource(R.string.keybindings_title),
+                        subtitle = stringResource(R.string.settings_keybindings_desc),
+                        chevron = XIcons.ChevronRight,
+                        onClick = onOpenKeybindings,
+                    )
+                    SettingsDivider()
+                }
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_always_shortcuts),
+                    subtitle = stringResource(R.string.settings_always_shortcuts_desc),
+                    checked = alwaysShowShortcuts,
+                    onCheckedChange = viewModel::setAlwaysShowShortcuts,
+                )
+            }
+
             SettingsSectionHeader(stringResource(R.string.settings_group_typing))
             SettingsSectionCard {
                 SwitchSettingRow(

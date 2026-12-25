@@ -172,7 +172,7 @@
     <string name="settings_category_appearance_desc">سمة التطبيق وسمة المحرر وحجم الخط</string>
     <string name="settings_category_behavior_desc">الملفات وعلامات التبويب والبحث في المشروع</string>
     <string name="settings_category_crash_logs_desc">الأعطال والأخطاء المعالَجة؛ نسخ أو مشاركة</string>
-    <string name="settings_category_diagnostics_desc">GitHub واختصارات لوحة المفاتيح والطرفية والنسخ الاحتياطي والسجلات</string>
+    <string name="settings_category_diagnostics_desc">الطرفية والنسخ الاحتياطي والسجلات والتخزين</string>
     <string name="settings_category_editing_desc">مساعدات الكتابة وشريط الرموز والمعاينة</string>
     <string name="settings_category_git_logs_desc">كل عملية Git مع أزمنتها؛ نسخ أو مشاركة</string>
     <string name="settings_category_github_desc">الهوية ورموز الوصول لجميع المستودعات</string>
@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">المظهر</string>
     <string name="settings_section_behavior">مساحة العمل</string>
     <string name="settings_section_crash_logs">سجلات الأعطال</string>
-    <string name="settings_section_diagnostics">متقدم</string>
+    <string name="settings_section_diagnostics">الأدوات</string>
     <string name="settings_section_editing">المحرر</string>
     <string name="settings_section_git_logs">سجلات Git</string>
     <string name="settings_section_github">GitHub</string>

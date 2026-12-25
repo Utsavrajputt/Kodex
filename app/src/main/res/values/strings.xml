@@ -319,8 +319,8 @@
     <string name="settings_ai_enable_desc">Turn off to disable every AI feature in the app (chat, inline edit, commit messages, explain). Your AI settings stay saved.</string>
     <string name="settings_search_default_strings">Search: default strings only</string>
     <string name="settings_search_default_strings_desc">Skip localized resource folders (values-hi, values-en, values-night…) and search only the plain values folder.</string>
-    <string name="settings_section_diagnostics">Advanced</string>
-    <string name="settings_category_diagnostics_desc">GitHub, keyboard shortcuts, terminal, backup and logs</string>
+    <string name="settings_section_diagnostics">Tools</string>
+    <string name="settings_category_diagnostics_desc">Terminal, backup, logs and storage</string>
     <string name="settings_section_crash_logs">Crash logs</string>
     <string name="settings_category_crash_logs_desc">Crashes and handled errors; copy or share</string>
     <string name="settings_section_github">GitHub</string>

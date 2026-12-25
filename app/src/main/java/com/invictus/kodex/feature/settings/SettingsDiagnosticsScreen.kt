@@ -19,12 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.invictus.kodex.R
 import com.invictus.kodex.feature.editor.EditorViewModel
 import com.invictus.kodex.ui.icons.XIcons
 
-/** Advanced: performance switches, settings export/import and the diagnostics logs (crash logs, git logs). */
+/** Tools: settings export/import, terminal, logs and storage. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDiagnosticsScreen(
@@ -35,9 +34,7 @@ fun SettingsDiagnosticsScreen(
     modifier: Modifier = Modifier,
     onOpenTerminalSettings: () -> Unit = {},
     onOpenTermuxSetup: () -> Unit = {},
-    onOpenGitHub: () -> Unit = {},
 ) {
-    val alwaysShowShortcuts by viewModel.alwaysShowShortcuts.collectAsStateWithLifecycle()
     var showBackup by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -61,28 +58,6 @@ fun SettingsDiagnosticsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            SettingsSectionCard {
-                CategoryRow(
-                    icon = XIcons.Commit,
-                    chevron = XIcons.ChevronRight,
-                    title = stringResource(R.string.settings_section_github),
-                    subtitle = stringResource(R.string.settings_category_github_desc),
-                    isFirst = true,
-                    isLast = true,
-                    onClick = onOpenGitHub,
-                )
-            }
-
-            SettingsSectionHeader(stringResource(R.string.keybindings_title))
-            SettingsSectionCard {
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_always_shortcuts),
-                    subtitle = stringResource(R.string.settings_always_shortcuts_desc),
-                    checked = alwaysShowShortcuts,
-                    onCheckedChange = viewModel::setAlwaysShowShortcuts,
-                )
-            }
-
             SettingsSectionHeader(stringResource(R.string.settings_group_backup))
             SettingsSectionCard {
                 CategoryRow(
@@ -136,6 +111,9 @@ fun SettingsDiagnosticsScreen(
                     onClick = onOpenGitLogs,
                 )
             }
+
+            SettingsSectionHeader(stringResource(R.string.settings_group_storage))
+            StorageCard()
         }
     }
 }

@@ -136,7 +136,7 @@ object ZipApplyEngine {
 
     /** Best project for this zip, from its file name, its top folder and the paths that already exist. */
     fun guess(c: ZipContents, projects: List<File>): ZipTarget? {
-        val zipName = norm(c.name.removeSuffix(".zip"))
+        val zipName = norm(c.name.removeSuffix(".zip").removeSuffix(".kodex"))
         return projects.mapIndexed { i, dir ->
             val (strip, score) = fit(c, dir)
             val project = norm(dir.name)
