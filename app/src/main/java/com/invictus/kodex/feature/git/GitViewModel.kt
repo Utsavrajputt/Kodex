@@ -174,7 +174,14 @@ class GitViewModel(
         val branchMenuItems: List<String> = emptyList(),
     )
 
-    data class GitOpProgress(@StringRes val titleRes: Int, val done: Int = 0, val total: Int = 0)
+    data class GitOpProgress(
+        @StringRes val titleRes: Int,
+        val done: Int = 0,
+        val total: Int = 0,
+        /** Branch being brought over and the branch it lands on, for merge and rebase. */
+        val from: String? = null,
+        val into: String? = null,
+    )
 
     data class DiscardConfirmState(val path: String, val isUntracked: Boolean)
 
@@ -413,8 +420,13 @@ class GitViewModel(
 
     // ---- op progress + path-scoped status patches ---------------------------------
 
-    private suspend fun <T> withOpProgress(@StringRes titleRes: Int, block: suspend () -> T): T {
-        _uiState.update { it.copy(opProgress = GitOpProgress(titleRes)) }
+    private suspend fun <T> withOpProgress(
+        @StringRes titleRes: Int,
+        from: String? = null,
+        into: String? = null,
+        block: suspend () -> T,
+    ): T {
+        _uiState.update { it.copy(opProgress = GitOpProgress(titleRes, from = from, into = into)) }
         try {
             return block()
         } finally {
@@ -1035,7 +1047,9 @@ class GitViewModel(
     private fun merge(branch: String) {
         viewModelScope.launch(io) {
             _uiState.update { it.copy(merging = true, mergeDialog = false) }
-            when (val result = withOpProgress(R.string.git_merging) { session.mergeBranch(branch) }) {
+            when (val result = withOpProgress(R.string.git_merging, branch, _uiState.value.snapshot?.headName) {
+                session.mergeBranch(branch)
+            }) {
                 is GitResult.Ok -> message(
                     when (result.value) {
                         MergeOutcome.FAST_FORWARD -> R.string.git_msg_merged_ff
@@ -1266,7 +1280,9 @@ class GitViewModel(
     private fun rebaseOnto(branch: String) {
         viewModelScope.launch(io) {
             _uiState.update { it.copy(rebasing = true) }
-            when (val result = withOpProgress(R.string.git_rebasing) { session.rebaseOnto(branch) }) {
+            when (val result = withOpProgress(R.string.git_rebasing, _uiState.value.snapshot?.headName, branch) {
+                session.rebaseOnto(branch)
+            }) {
                 is GitResult.Ok -> message(rebaseOutcomeMessage(result.value))
                 is GitResult.Err -> _uiState.update { it.copy(error = result.error) }
             }

@@ -1,6 +1,5 @@
 package com.invictus.kodex.feature.git
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,8 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -189,7 +185,8 @@ internal fun GitMergeDialogs(state: GitViewModel.UiState, onEvent: (GitEvent) ->
 /** M11 rebase dialogs; rides along wherever the drawer sheet is composed. */
 @Composable
 internal fun GitRebaseDialogs(state: GitViewModel.UiState, onEvent: (GitEvent) -> Unit) {
-    if (state.rebasePicker) {
+    // While rebasing only the progress dialog shows.
+    if (state.rebasePicker && !state.rebasing) {
         BranchPickerDialog(
             title = stringResource(R.string.git_rebase_picker_title),
             description = stringResource(R.string.git_rebase_picker_desc),
@@ -229,62 +226,3 @@ internal fun GitRebaseDialogs(state: GitViewModel.UiState, onEvent: (GitEvent) -
         )
     }
 }
-
-
-/**
- * Non-dismissible "working…" dialog for long local git ops (resolve, commit, merge, rebase,
- * reset, stage all). Appears only after 1.5s so fast ops never flash it.
- * Shows a determinate bar when the op reports a total (e.g. resolving N conflicted files).
- */
-@Composable
-internal fun GitOpProgressDialog(progress: GitViewModel.GitOpProgress) {
-    // Quick ops (stage a few files, small commit) finish well inside this window, so they never
-    // flash a dialog; only genuinely long ones get one.
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(PROGRESS_DIALOG_DELAY_MS)
-        visible = true
-    }
-    if (!visible) return
-    val determinate = progress.total > 0
-    val fraction = if (determinate) (progress.done.toFloat() / progress.total).coerceIn(0f, 1f) else 0f
-    val animated by animateFloatAsState(fraction, label = "gitOpProgress")
-    AlertDialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(stringResource(progress.titleRes)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (determinate) {
-                    LinearProgressIndicator(
-                        progress = { animated },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.git_progress_count, progress.done, progress.total),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "${(fraction * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-                Text(
-                    stringResource(R.string.git_progress_wait),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {},
-    )
-}
-
-private const val PROGRESS_DIALOG_DELAY_MS = 1500L

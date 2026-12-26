@@ -386,6 +386,7 @@ fun GitScreen(
                     canSync = canSync,
                     onEvent = viewModel::onEvent,
                     onBranchClick = { onOpenRoute(Routes.gitBranches(projectPath)) },
+                    onOpenRoute = onOpenRoute,
                 )
             }
         }
@@ -399,6 +400,7 @@ private fun GitContent(
     canSync: Boolean,
     onEvent: (GitEvent) -> Unit,
     onBranchClick: () -> Unit,
+    onOpenRoute: (String) -> Unit,
 ) {
     val snapshot = state.snapshot ?: return
     val status = state.status
