@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.workspace
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
@@ -54,7 +54,7 @@ private fun NameDialog(dialog: TreeDialog.Create, onEvent: (FileTreeEvent) -> Un
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     val error = dialog.error
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = {
             Text(
@@ -104,7 +104,7 @@ private fun NameDialog(dialog: TreeDialog.Create, onEvent: (FileTreeEvent) -> Un
 
 @Composable
 private fun DeleteDialog(dialog: TreeDialog.ConfirmDelete, onEvent: (FileTreeEvent) -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = { Text(stringResource(R.string.dialog_delete_title, dialog.file.name)) },
         text = {
@@ -142,7 +142,7 @@ private fun OpenWarningDialog(dialog: TreeDialog.OpenWarning, onEvent: (FileTree
         else -> stringResource(R.string.dialog_open_binary_title) to
             stringResource(R.string.dialog_open_binary_body, name)
     }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = { Text(title) },
         text = { Text(body) },
@@ -162,7 +162,7 @@ private fun OpenWarningDialog(dialog: TreeDialog.OpenWarning, onEvent: (FileTree
 /** Shown after uploading a .zip: [Done] (left, keeps the zip) and [Extract] (right end), plus "delete after". */
 @Composable
 private fun ExtractZipDialog(dialog: TreeDialog.ExtractZip, onEvent: (FileTreeEvent) -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { if (!dialog.busy) onEvent(FileTreeEvent.SkipExtract) },
         properties = DialogProperties(dismissOnBackPress = !dialog.busy, dismissOnClickOutside = !dialog.busy),
         title = { Text(stringResource(R.string.dialog_extract_title)) },

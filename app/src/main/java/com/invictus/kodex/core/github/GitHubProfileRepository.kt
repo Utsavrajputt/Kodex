@@ -101,6 +101,7 @@ class GitHubProfileRepository(
         followers = j.optInt("followers"),
         following = j.optInt("following"),
         fetchedAt = System.currentTimeMillis(),
+        id = j.optLong("id"),
     )
 
     private fun toJson(p: GitHubProfile) = JSONObject()
@@ -112,6 +113,7 @@ class GitHubProfileRepository(
         .put("followers", p.followers)
         .put("following", p.following)
         .put("fetched_at", p.fetchedAt)
+        .put("id", p.id)
 
     private fun fromJson(j: JSONObject) = GitHubProfile(
         login = j.getString("login"),
@@ -122,6 +124,7 @@ class GitHubProfileRepository(
         followers = j.optInt("followers"),
         following = j.optInt("following"),
         fetchedAt = j.optLong("fetched_at"),
+        id = j.optLong("id"),
     )
 
     companion object {

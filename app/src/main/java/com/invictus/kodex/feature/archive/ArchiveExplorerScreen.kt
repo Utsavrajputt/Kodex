@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.archive
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -196,7 +196,7 @@ private fun EntryRow(e: ArchiveEntry, checked: Boolean, sizeText: String?, onCli
 
 @Composable
 private fun PreviewDialog(p: ArchiveExplorerViewModel.Preview, onDismiss: () -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {

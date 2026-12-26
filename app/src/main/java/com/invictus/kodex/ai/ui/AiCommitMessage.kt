@@ -1,5 +1,7 @@
 package com.invictus.kodex.ai.ui
 
+import androidx.compose.material3.FilledTonalButton
+import com.invictus.kodex.ai.provider.AiError
 import android.app.Application
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -77,6 +79,7 @@ fun CommitMessageAi(
     onReplace: (String) -> Unit,
     amend: Boolean,
     app: Application,
+    onOpenSettings: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val runtime = remember { AiRuntime(app) }
@@ -88,6 +91,7 @@ fun CommitMessageAi(
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var needsSetup by remember { mutableStateOf(false) }
     var generatedOnce by remember { mutableStateOf(false) }
     var replace by remember { mutableStateOf(true) }
 
@@ -145,6 +149,7 @@ fun CommitMessageAi(
         scope.launch {
             busy = true
             error = null
+            needsSetup = false
             if (!fill) message = ""
             try {
                 if (!styleLoaded) {
@@ -161,6 +166,8 @@ fun CommitMessageAi(
                 }
             } catch (e: AiException) {
                 error = e.error.message
+                needsSetup = e.error is AiError.NoConsent || e.error is AiError.NoKey ||
+                    e.error is AiError.Unauthorized
             } catch (e: Exception) {
                 error = e.message ?: "Failed to generate"
             } finally {
@@ -251,6 +258,12 @@ fun CommitMessageAi(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp).clip(CircleShape))
+            }
+            if (needsSetup) {
+                FilledTonalButton(
+                    onClick = { open = false; onOpenSettings() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.ai_commit_open_settings)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { generate(fill = false) }, enabled = !busy, modifier = Modifier.weight(1f)) {

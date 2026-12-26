@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.git
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,7 +74,7 @@ fun GitNewRepoScreen(
     }
 
     state.signingFailure?.let { failure ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.new_repo_signing_failed_title)) },
             text = { Text(stringResource(R.string.new_repo_signing_failed_body, failure.resolve(context))) },

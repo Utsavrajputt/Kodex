@@ -82,25 +82,6 @@ fun SettingsEditingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            SettingsSectionHeader(stringResource(R.string.keybindings_title))
-            SettingsSectionCard {
-                if (showShortcuts) {
-                    ClickableSettingRow(
-                        title = stringResource(R.string.keybindings_title),
-                        subtitle = stringResource(R.string.settings_keybindings_desc),
-                        chevron = XIcons.ChevronRight,
-                        onClick = onOpenKeybindings,
-                    )
-                    SettingsDivider()
-                }
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_always_shortcuts),
-                    subtitle = stringResource(R.string.settings_always_shortcuts_desc),
-                    checked = alwaysShowShortcuts,
-                    onCheckedChange = viewModel::setAlwaysShowShortcuts,
-                )
-            }
-
             SettingsSectionHeader(stringResource(R.string.settings_group_typing))
             SettingsSectionCard {
                 SwitchSettingRow(
@@ -123,6 +104,22 @@ fun SettingsEditingScreen(
                     checked = magnifierEnabled,
                     onCheckedChange = { viewModel.setMagnifierEnabled(it) },
                 )
+                SettingsDivider()
+                if (showShortcuts) {
+                    ClickableSettingRow(
+                        title = stringResource(R.string.keybindings_title),
+                        subtitle = stringResource(R.string.settings_keybindings_desc),
+                        chevron = XIcons.ChevronRight,
+                        onClick = onOpenKeybindings,
+                    )
+                    SettingsDivider()
+                }
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_always_shortcuts),
+                    subtitle = stringResource(R.string.settings_always_shortcuts_desc),
+                    checked = alwaysShowShortcuts,
+                    onCheckedChange = viewModel::setAlwaysShowShortcuts,
+                )
             }
 
             SettingsSectionHeader(stringResource(R.string.settings_group_symbol_bar))
@@ -142,17 +139,50 @@ fun SettingsEditingScreen(
                 )
             }
 
-            SettingsSectionHeader(stringResource(R.string.settings_group_preview))
+            SettingsSectionHeader(stringResource(R.string.settings_group_formatting))
             SettingsSectionCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.settingsSearchTarget(stringResource(R.string.settings_tab_size)).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_tab_size),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    listOf(2, 4, 8).forEach { size ->
+                        androidx.compose.material3.FilterChip(
+                            selected = tabSize == size,
+                            onClick = { viewModel.setTabSize(size) },
+                            label = { Text("$size") },
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
+                SettingsDivider()
                 SwitchSettingRow(
-                    title = stringResource(R.string.settings_auto_preview),
-                    subtitle = stringResource(R.string.settings_auto_preview_desc),
-                    checked = autoPreviewEnabled,
-                    onCheckedChange = { viewModel.setAutoPreviewEnabled(it) },
+                    title = stringResource(R.string.settings_word_wrap),
+                    subtitle = stringResource(R.string.settings_word_wrap_desc),
+                    checked = wordWrapEnabled,
+                    onCheckedChange = { viewModel.setWordWrapEnabled(it) },
+                )
+                SettingsDivider()
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_trim_trailing_ws),
+                    subtitle = stringResource(R.string.settings_trim_trailing_ws_desc),
+                    checked = trimTrailingWhitespace,
+                    onCheckedChange = { viewModel.setTrimTrailingWhitespace(it) },
+                )
+                SettingsDivider()
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_insert_final_newline),
+                    subtitle = stringResource(R.string.settings_insert_final_newline_desc),
+                    checked = insertFinalNewline,
+                    onCheckedChange = { viewModel.setInsertFinalNewline(it) },
                 )
             }
 
-            SettingsSectionHeader(stringResource(R.string.settings_group_display))
+            SettingsSectionHeader(stringResource(R.string.settings_group_code_view))
             SettingsSectionCard {
                 SwitchSettingRow(
                     title = stringResource(R.string.settings_highlight_current_line),
@@ -184,13 +214,6 @@ fun SettingsEditingScreen(
                 }
                 SettingsDivider()
                 SwitchSettingRow(
-                    title = stringResource(R.string.settings_word_wrap),
-                    subtitle = stringResource(R.string.settings_word_wrap_desc),
-                    checked = wordWrapEnabled,
-                    onCheckedChange = { viewModel.setWordWrapEnabled(it) },
-                )
-                SettingsDivider()
-                SwitchSettingRow(
                     title = stringResource(R.string.settings_indent_guides),
                     subtitle = stringResource(R.string.settings_indent_guides_desc),
                     checked = indentGuidesEnabled,
@@ -210,26 +233,10 @@ fun SettingsEditingScreen(
                     checked = bracketColorizationEnabled,
                     onCheckedChange = { viewModel.setBracketColorizationEnabled(it) },
                 )
-                SettingsDivider()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.settingsSearchTarget(stringResource(R.string.settings_tab_size)).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_tab_size),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    listOf(2, 4, 8).forEach { size ->
-                        androidx.compose.material3.FilterChip(
-                            selected = tabSize == size,
-                            onClick = { viewModel.setTabSize(size) },
-                            label = { Text("$size") },
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
-                SettingsDivider()
+            }
+
+            SettingsSectionHeader(stringResource(R.string.settings_group_screen))
+            SettingsSectionCard {
                 SwitchSettingRow(
                     title = stringResource(R.string.settings_show_status_bar),
                     subtitle = stringResource(R.string.settings_show_status_bar_desc),
@@ -245,17 +252,10 @@ fun SettingsEditingScreen(
                 )
                 SettingsDivider()
                 SwitchSettingRow(
-                    title = stringResource(R.string.settings_trim_trailing_ws),
-                    subtitle = stringResource(R.string.settings_trim_trailing_ws_desc),
-                    checked = trimTrailingWhitespace,
-                    onCheckedChange = { viewModel.setTrimTrailingWhitespace(it) },
-                )
-                SettingsDivider()
-                SwitchSettingRow(
-                    title = stringResource(R.string.settings_insert_final_newline),
-                    subtitle = stringResource(R.string.settings_insert_final_newline_desc),
-                    checked = insertFinalNewline,
-                    onCheckedChange = { viewModel.setInsertFinalNewline(it) },
+                    title = stringResource(R.string.settings_auto_preview),
+                    subtitle = stringResource(R.string.settings_auto_preview_desc),
+                    checked = autoPreviewEnabled,
+                    onCheckedChange = { viewModel.setAutoPreviewEnabled(it) },
                 )
             }
         }

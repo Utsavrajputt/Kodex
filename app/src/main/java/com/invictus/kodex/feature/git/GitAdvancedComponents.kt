@@ -1,12 +1,12 @@
 package com.invictus.kodex.feature.git
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,7 +39,7 @@ fun GitConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
@@ -60,7 +60,7 @@ fun GitConfirmDialog(
 /** A force push was refused because [remote] has commits that were never fetched here. */
 @Composable
 fun GitFetchFirstDialog(remote: String, onFetch: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.git_force_needs_fetch_title)) },
         text = { Text(stringResource(R.string.git_force_needs_fetch_body, remote)) },
@@ -85,7 +85,7 @@ fun GitFieldsDialog(
 ) {
     val states = fields.map { remember { mutableStateOf(it.second) } }
     var checked by remember { mutableStateOf(showCheckbox?.second ?: false) }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -146,7 +146,7 @@ fun GitRemoteEditorDialog(
     LaunchedEffect(forkUrl) {
         if (isAdd && forkUrl != null && !touched) { name = UPSTREAM; url = forkUrl }
     }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -225,7 +225,7 @@ fun GitHostTokenDialog(
     var username by remember { mutableStateOf(initialUsername) }
     var token by remember { mutableStateOf("") }
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

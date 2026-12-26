@@ -44,6 +44,7 @@ interface AiGateImpl {
         onReplace: (String) -> Unit,
         amend: Boolean,
         app: android.app.Application,
+        onOpenSettings: () -> Unit,
     )
 
     /** Explain a commit's diff (commit detail screen). */

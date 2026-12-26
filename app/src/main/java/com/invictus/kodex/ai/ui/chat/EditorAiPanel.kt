@@ -2,11 +2,11 @@
 
 package com.invictus.kodex.ai.ui.chat
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,7 +109,7 @@ fun EditorAiPanel(vm: AgentChatViewModel, editor: EditorViewModel, handle: Edito
     )
 
     editInstruction?.let { draft ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { editInstruction = null },
             title = { Text(stringResource(R.string.ai_editor_edit_selection_with_ai)) },
             text = {

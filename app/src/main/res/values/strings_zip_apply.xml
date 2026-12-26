@@ -28,9 +28,9 @@
     <string name="settings_zip_enabled">Apply zip</string>
     <string name="settings_zip_enabled_desc">Show Kodex when you share or open a zip</string>
     <string name="settings_zip_open_git">Open Git screen after apply</string>
-    <string name="settings_zip_open_git_desc">Go to Source Control as soon as files are written</string>
+    <string name="settings_zip_open_git_desc">After files are written</string>
     <string name="settings_zip_instant">Just replace files</string>
-    <string name="settings_zip_instant_desc">No review. Writes at once, including over uncommitted changes</string>
+    <string name="settings_zip_instant_desc">Writes without review</string>
     <string name="settings_zip_auto">Match project to zip</string>
     <string name="settings_zip_auto_desc">Asks you if nothing matches</string>
     <string name="settings_zip_last">Last opened project</string>
@@ -47,11 +47,11 @@
     <string name="zip_dialog_done">Done</string>
     <string name="settings_zip_row_desc">Staging, instant apply, cleanup</string>
     <string name="settings_zip_stage">Auto-stage</string>
-    <string name="settings_zip_stage_desc">Stage the files right after they are replaced</string>
+    <string name="settings_zip_stage_desc">Stage replaced files</string>
     <string name="settings_zip_delete">Delete zip after apply</string>
-    <string name="settings_zip_delete_desc">Only if the sharing app allows it</string>
+    <string name="settings_zip_delete_desc">If the sharing app allows it</string>
     <string name="settings_zip_collapse">Collapse file list</string>
-    <string name="settings_zip_collapse_desc">Open the apply sheet with the list closed</string>
+    <string name="settings_zip_collapse_desc">List starts closed</string>
     <string name="settings_group_storage">Storage</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_clear_cache_confirm">Removes cached files and apply-zip undo data.</string>

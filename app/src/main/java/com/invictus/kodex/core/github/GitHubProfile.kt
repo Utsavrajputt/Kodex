@@ -11,6 +11,8 @@ data class GitHubProfile(
     val followers: Int,
     val following: Int,
     val fetchedAt: Long,
+    /** Numeric account id, for the noreply commit address. 0 in caches written before it was stored. */
+    val id: Long = 0,
 ) {
     /** Name to auto-fill into the git identity: display name, else the login. */
     val autofillName: String get() = name?.takeIf { it.isNotBlank() } ?: login

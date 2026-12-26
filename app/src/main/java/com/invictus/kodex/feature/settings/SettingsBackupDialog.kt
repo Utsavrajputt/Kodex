@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.settings
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -236,7 +236,7 @@ fun SettingsBackupDialog(onDismiss: () -> Unit) {
         // joinToString's lambda is not inline, so resolve the names here rather than with stringResource inside it.
         val applicableNames = BackupCategory.entries.filter { it in applicable }
             .joinToString(", ") { c -> context.getString(categoryTitleRes(c)) }
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { pending = null },
             title = { Text(stringResource(R.string.backup_mode_title)) },
             text = {

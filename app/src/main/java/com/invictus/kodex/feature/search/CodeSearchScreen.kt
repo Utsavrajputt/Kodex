@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.search
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.LinearEasing
@@ -445,7 +446,7 @@ fun CodeSearchScreen(
             }
 
             if (showExcludedDialog && state.excludedFiles.isNotEmpty()) {
-                androidx.compose.material3.AlertDialog(
+                KodexAlertDialog(
                     onDismissRequest = { showExcludedDialog = false },
                     title = { Text(stringResource(R.string.search_excluded_files_title)) },
                     text = {

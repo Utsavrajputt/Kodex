@@ -1,10 +1,10 @@
 package com.invictus.kodex.feature.home
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +43,7 @@ internal fun ProjectActionDialogs(
 @Composable
 private fun DeleteProjectDialog(state: DeleteProject, onEvent: (ProjectsEvent) -> Unit) {
     val error = state.error
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(ProjectsEvent.DismissDelete) },
         title = { Text(stringResource(R.string.dialog_delete_title, state.file.name)) },
         text = {
@@ -96,7 +96,7 @@ private fun ProjectInfoDialog(info: ProjectInfo, onEvent: (ProjectsEvent) -> Uni
         else -> stringResource(R.string.project_info_git_branch, info.gitBranch)
     }
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(ProjectsEvent.DismissInfo) },
         title = { Text(info.file.name) },
         text = {

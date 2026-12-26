@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_section_behavior">Espacio de trabajo</string>
     <string name="settings_section_crash_logs">Registros de fallos</string>
-    <string name="settings_section_diagnostics">Herramientas</string>
+    <string name="settings_section_diagnostics">Avanzado</string>
     <string name="settings_section_editing">Editor</string>
     <string name="settings_section_git_logs">Registros de Git</string>
     <string name="settings_section_github">GitHub</string>

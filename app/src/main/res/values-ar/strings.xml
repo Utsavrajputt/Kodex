@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">المظهر</string>
     <string name="settings_section_behavior">مساحة العمل</string>
     <string name="settings_section_crash_logs">سجلات الأعطال</string>
-    <string name="settings_section_diagnostics">الأدوات</string>
+    <string name="settings_section_diagnostics">متقدم</string>
     <string name="settings_section_editing">المحرر</string>
     <string name="settings_section_git_logs">سجلات Git</string>
     <string name="settings_section_github">GitHub</string>

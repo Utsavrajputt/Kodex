@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_section_behavior">Рабочее пространство</string>
     <string name="settings_section_crash_logs">Журналы сбоев</string>
-    <string name="settings_section_diagnostics">Инструменты</string>
+    <string name="settings_section_diagnostics">Дополнительно</string>
     <string name="settings_section_editing">Редактор</string>
     <string name="settings_section_git_logs">Журналы Git</string>
     <string name="settings_section_github">GitHub</string>

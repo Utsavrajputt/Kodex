@@ -319,7 +319,7 @@
     <string name="settings_ai_enable_desc">Turn off to disable every AI feature in the app (chat, inline edit, commit messages, explain). Your AI settings stay saved.</string>
     <string name="settings_search_default_strings">Search: default strings only</string>
     <string name="settings_search_default_strings_desc">Skip localized resource folders (values-hi, values-en, values-night…) and search only the plain values folder.</string>
-    <string name="settings_section_diagnostics">Tools</string>
+    <string name="settings_section_diagnostics">Advanced</string>
     <string name="settings_category_diagnostics_desc">Terminal, backup, logs and storage</string>
     <string name="settings_section_crash_logs">Crash logs</string>
     <string name="settings_category_crash_logs_desc">Crashes and handled errors; copy or share</string>
@@ -1800,4 +1800,9 @@
     <string name="settings_always_shortcuts_desc">Otherwise listed only on tablets or with a keyboard connected</string>
     <string name="settings_project_browse">Browse in project switcher</string>
     <string name="settings_project_browse_desc">Show folders to browse under Recent projects</string>
+    <string name="ai_commit_open_settings">Open AI settings</string>
+    <string name="settings_group_tabs_history">Tabs and history</string>
+    <string name="settings_group_formatting">Formatting</string>
+    <string name="settings_group_code_view">Code view</string>
+    <string name="settings_group_screen">Screen</string>
 </resources>

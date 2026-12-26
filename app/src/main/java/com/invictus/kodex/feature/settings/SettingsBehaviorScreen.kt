@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.invictus.kodex.R
 import com.invictus.kodex.core.external.TermuxSetupPrefs
+import com.invictus.kodex.core.zipapply.ZipPrefs
+import com.invictus.kodex.core.zipapply.ZipProjectMode
 import com.invictus.kodex.feature.editor.EditorViewModel
 import com.invictus.kodex.ui.icons.XIcons
 
@@ -98,17 +100,20 @@ fun SettingsBehaviorScreen(
                 )
                 SettingsDivider()
                 SwitchSettingRow(
-                    title = stringResource(R.string.settings_restore_tabs),
-                    subtitle = stringResource(R.string.settings_restore_tabs_desc),
-                    checked = restoreTabsOnOpen,
-                    onCheckedChange = viewModel::setRestoreTabsOnOpen,
-                )
-                SettingsDivider()
-                SwitchSettingRow(
                     title = stringResource(R.string.settings_tree_hscroll),
                     subtitle = stringResource(R.string.settings_tree_hscroll_desc),
                     checked = fileTreeHScroll,
                     onCheckedChange = viewModel::setFileTreeHScrollLongNames,
+                )
+            }
+
+            SettingsSectionHeader(stringResource(R.string.settings_group_tabs_history))
+            SettingsSectionCard {
+                SwitchSettingRow(
+                    title = stringResource(R.string.settings_restore_tabs),
+                    subtitle = stringResource(R.string.settings_restore_tabs_desc),
+                    checked = restoreTabsOnOpen,
+                    onCheckedChange = viewModel::setRestoreTabsOnOpen,
                 )
                 SettingsDivider()
                 SwitchSettingRow(
@@ -117,6 +122,19 @@ fun SettingsBehaviorScreen(
                     checked = showProjectBrowse,
                     onCheckedChange = viewModel::setShowProjectBrowse,
                 )
+                SettingsDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TextButton(onClick = {
+                        val app = appContext as KodexApp
+                        scope.launch { app.container.searchHistoryStore.clearAll() }
+                    }) { Text(stringResource(R.string.settings_search_clear_history)) }
+                    TextButton(onClick = viewModel::clearRecentFiles) {
+                        Text(stringResource(R.string.settings_search_clear_recent))
+                    }
+                }
             }
 
             SettingsSectionHeader(stringResource(R.string.zip_title))
@@ -127,6 +145,21 @@ fun SettingsBehaviorScreen(
                     chevron = XIcons.ChevronRight,
                     onClick = { showZip = true },
                 )
+                if (ZipPrefs.enabled && ZipPrefs.instant) {
+                    listOf(
+                        Triple(ZipProjectMode.AUTO, R.string.settings_zip_auto, R.string.settings_zip_auto_desc),
+                        Triple(ZipProjectMode.LAST, R.string.settings_zip_last, R.string.settings_zip_last_desc),
+                        Triple(ZipProjectMode.ASK, R.string.settings_zip_ask, R.string.settings_zip_ask_desc),
+                    ).forEach { (mode, title, desc) ->
+                        SettingsDivider()
+                        RadioSettingRow(
+                            title = stringResource(title),
+                            subtitle = stringResource(desc),
+                            selected = ZipPrefs.projectMode == mode,
+                            onClick = { ZipPrefs.setProjectMode(appContext, mode) },
+                        )
+                    }
+                }
             }
             if (showZip) ZipSettingsDialog(onDismiss = { showZip = false })
 
@@ -191,19 +224,6 @@ fun SettingsBehaviorScreen(
                                 label = { Text("$mb MB") },
                             )
                         }
-                    }
-                }
-                SettingsDivider()
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TextButton(onClick = {
-                        val app = appContext as KodexApp
-                        scope.launch { app.container.searchHistoryStore.clearAll() }
-                    }) { Text(stringResource(R.string.settings_search_clear_history)) }
-                    TextButton(onClick = viewModel::clearRecentFiles) {
-                        Text(stringResource(R.string.settings_search_clear_recent))
                     }
                 }
             }

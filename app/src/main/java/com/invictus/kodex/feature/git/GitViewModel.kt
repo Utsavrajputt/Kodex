@@ -67,6 +67,7 @@ class GitViewModel(
     globalIdentityFile: File,
     private val settingsStore: EditorSettingsStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val profiles: com.invictus.kodex.core.github.GitHubProfileRepository? = null,
 ) : ViewModel() {
 
     private val session = GitSessionRegistry.acquire(File(projectPath), globalIdentityFile, io)
@@ -1352,11 +1353,31 @@ class GitViewModel(
             val local = (session.getIdentity(local = true) as? GitResult.Ok)?.value
             val global = (session.getIdentity(local = false) as? GitResult.Ok)?.value
             val chosen = local ?: global
+            var name = chosen?.name.orEmpty()
+            var email = chosen?.email.orEmpty()
+            if (name.isBlank() || email.isBlank()) {
+                // Fill the gaps from the signed-in GitHub account; a private email gets the noreply address.
+                val token = credentialStore.get("github.com")?.token
+                if (token != null) {
+                    val profile = profiles?.cached("github.com")?.takeIf { it.id != 0L }
+                        ?: profiles?.fetch("github.com", token)
+                    if (profile != null) {
+                        if (name.isBlank()) name = profile.name ?: profile.login
+                        if (email.isBlank()) {
+                            email = profile.email ?: if (profile.id != 0L) {
+                                "${profile.id}+${profile.login}@users.noreply.github.com"
+                            } else {
+                                "${profile.login}@users.noreply.github.com"
+                            }
+                        }
+                    }
+                }
+            }
             _uiState.update {
                 it.copy(
                     identity = IdentityDialogState(
-                        name = chosen?.name ?: "",
-                        email = chosen?.email ?: "",
+                        name = name,
+                        email = email,
                         isLocal = local != null,
                     ),
                 )
@@ -1617,6 +1638,7 @@ class GitViewModel(
                     credentialStore = app.container.gitCredentialStore,
                     globalIdentityFile = app.container.gitGlobalIdentityFile,
                     settingsStore = app.container.editorSettingsStore,
+                    profiles = com.invictus.kodex.core.github.GitHubProfileRepository(app),
                 )
             }
         }

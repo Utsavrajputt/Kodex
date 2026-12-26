@@ -1,10 +1,19 @@
 package com.invictus.kodex.feature.git
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,11 +45,14 @@ fun IdentityDialog(
     var name by remember(state) { mutableStateOf(state.name) }
     var email by remember(state) { mutableStateOf(state.email) }
     var isLocal by remember(state) { mutableStateOf(state.isLocal) }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.git_identity)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.git_identity_desc),
                     style = MaterialTheme.typography.bodySmall,
@@ -51,25 +63,29 @@ fun IdentityDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.git_identity_name)) },
                     singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text(stringResource(R.string.git_identity_email)) },
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = true),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = isLocal,
-                        onClick = { isLocal = true },
-                        label = { Text(stringResource(R.string.git_identity_scope_repo)) },
-                    )
-                    FilterChip(
-                        selected = !isLocal,
-                        onClick = { isLocal = false },
-                        label = { Text(stringResource(R.string.git_identity_scope_global)) },
-                    )
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = isLocal, role = Role.RadioButton) { isLocal = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = isLocal, onClick = null, modifier = Modifier.padding(vertical = 10.dp))
+                    Text(stringResource(R.string.git_identity_scope_repo), Modifier.padding(start = 10.dp))
+                }
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = !isLocal, role = Role.RadioButton) { isLocal = false },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = !isLocal, onClick = null, modifier = Modifier.padding(vertical = 10.dp))
+                    Text(stringResource(R.string.git_identity_scope_global), Modifier.padding(start = 10.dp))
                 }
             }
         },
@@ -97,7 +113,7 @@ fun TokenDialog(
 ) {
     var username by remember(state) { mutableStateOf(state.username) }
     var token by remember(state) { mutableStateOf("") }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.git_token_title)) },
         text = {
@@ -148,7 +164,7 @@ fun PrivateRepoDialog(
 ) {
     var username by remember(host) { mutableStateOf("") }
     var token by remember(host) { mutableStateOf("") }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.clone_private_repo_title)) },
         text = {
@@ -198,7 +214,7 @@ fun PrivateRepoDialog(
 @Composable
 fun GitErrorDialog(details: GitErrorDetails, onDismiss: () -> Unit, onSkip: (() -> Unit)? = null) {
     val clipboard = LocalClipboardManager.current
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(details.title) },
         text = {

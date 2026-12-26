@@ -1,10 +1,10 @@
 package com.invictus.kodex.feature.editor
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +43,7 @@ fun GoToLineDialog(
         }
     }
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.go_to_line_title)) },
         text = {

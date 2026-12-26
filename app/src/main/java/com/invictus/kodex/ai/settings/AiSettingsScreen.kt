@@ -1,5 +1,6 @@
 package com.invictus.kodex.ai.settings
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -870,7 +870,7 @@ private fun AddProviderDialog(onDismiss: () -> Unit, onAdd: (name: String, baseU
     var url by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     val urlOk = ProviderRegistry.normalizeBaseUrl(url) != null
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ai_settings_add_custom_provider)) },
         text = {

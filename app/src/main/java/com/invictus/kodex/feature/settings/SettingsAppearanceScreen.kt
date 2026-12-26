@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.settings
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -153,7 +154,7 @@ fun SettingsAppearanceScreen(
 private fun LanguageDialog(selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val rows = listOf("" to stringResource(R.string.settings_language_system)) +
         com.invictus.kodex.core.locale.AppLanguage.options.map { it.tag to it.nativeName }
-    androidx.compose.material3.AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_language)) },
         text = {

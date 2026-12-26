@@ -78,7 +78,8 @@ class RealAiGate(private val app: Application) : AiGateImpl {
         onReplace: (String) -> Unit,
         amend: Boolean,
         app: Application,
-    ) = com.invictus.kodex.ai.ui.CommitMessageAi(projectPath, hasChanges, onFill, onReplace, amend, app)
+        onOpenSettings: () -> Unit,
+    ) = com.invictus.kodex.ai.ui.CommitMessageAi(projectPath, hasChanges, onFill, onReplace, amend, app, onOpenSettings)
 
     @Composable
     override fun ExplainDiffAi(projectPath: String, commitId: String, filePaths: List<String>, app: Application) =

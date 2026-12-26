@@ -2,6 +2,7 @@
 
 package com.invictus.kodex.ai.ui.chat
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,7 +73,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1220,7 +1220,7 @@ private fun ChatHistorySheet(
     }
     renaming?.let { target ->
         var name by remember(target.id) { mutableStateOf(target.title) }
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text(stringResource(R.string.ai_chat_rename_chat)) },
             text = {
@@ -1378,7 +1378,7 @@ private fun FilePickerDialog(index: List<String>, selected: Set<String>, onToggl
         val q = query.trim().lowercase()
         index.asSequence().filter { q.isEmpty() || it.lowercase().contains(q) }.take(100).toList()
     }
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ai_chat_attach_files)) },
         text = {

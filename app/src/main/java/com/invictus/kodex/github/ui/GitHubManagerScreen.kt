@@ -1,5 +1,6 @@
 package com.invictus.kodex.github.ui
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.text.format.DateUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -323,7 +323,7 @@ private fun ReadyContent(
     }
 
     pendingDelete?.let { run ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.gh_delete_title)) },
             text = { Text(stringResource(R.string.gh_delete_body, run.runNumber, run.name, run.branch)) },
@@ -340,7 +340,7 @@ private fun ReadyContent(
         )
     }
     pendingCancel?.let { run ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { pendingCancel = null },
             title = { Text(stringResource(R.string.gh_cancel_title)) },
             text = { Text(stringResource(R.string.gh_cancel_body, run.runNumber, run.name, run.branch)) },
@@ -360,7 +360,7 @@ private fun ReadyContent(
 
 @Composable
 private fun ConfirmDeleteDialog(title: String, body: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(body) },

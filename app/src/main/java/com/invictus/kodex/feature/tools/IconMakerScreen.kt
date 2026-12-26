@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.tools
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -40,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.FilterChip
@@ -623,7 +623,7 @@ private fun ExportDialog(state: IconMakerViewModel.UiState, vm: IconMakerViewMod
     val e = state.export ?: return
     val o = state.options
     val isApp = state.mode == MakerMode.App
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = vm::dismissExport,
         title = { Text(stringResource(if (e.kind == ExportKind.Zip) R.string.im_save_zip else R.string.im_pick_project)) },
         text = {

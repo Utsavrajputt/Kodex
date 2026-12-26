@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.project
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.os.Environment
 import com.invictus.kodex.ui.components.expressiveClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -455,7 +455,7 @@ private fun EditShortcutsDialog(
         }
     }
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sheet_browse_settings)) },
         text = {
@@ -1015,7 +1015,7 @@ private fun NewFolderDialog(state: NewFolder, onEvent: (ProjectsEvent) -> Unit) 
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val error = state.error
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(ProjectsEvent.DismissNewFolder) },
         title = { Text(stringResource(R.string.dialog_new_folder_title)) },
         text = {
@@ -1050,7 +1050,7 @@ internal fun RenameProjectDialog(state: RenameProject, onEvent: (ProjectsEvent) 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val error = state.error
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(ProjectsEvent.DismissRename) },
         title = { Text(stringResource(R.string.dialog_rename_project_title)) },
         text = {

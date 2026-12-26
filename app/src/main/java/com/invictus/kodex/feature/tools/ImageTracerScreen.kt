@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.tools
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.material3.SliderDefaults
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -93,7 +93,7 @@ fun ImageTracerScreen(
     }
 
     s.heavyXmlChars?.let { chars ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = vm::dismissHeavyXml,
             title = { Text(stringResource(R.string.tracer_heavy_title)) },
             text = { Text(stringResource(R.string.tracer_heavy_body, Formatter.formatShortFileSize(context, chars.toLong()))) },

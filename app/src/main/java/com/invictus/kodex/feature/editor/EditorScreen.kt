@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.editor
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,7 +31,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -1466,7 +1466,7 @@ private fun EditorTab(
 
 @Composable
 private fun UnsavedChangesDialog(pending: PendingClose, onEvent: (EditorEvent) -> Unit) {
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = { onEvent(EditorEvent.DismissPendingClose) },
         title = { Text(stringResource(R.string.editor_unsaved_title)) },
         text = {

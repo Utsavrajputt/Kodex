@@ -1,12 +1,12 @@
 package com.invictus.kodex.feature.editor
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +99,7 @@ private fun JumpToPageDialog(pageCount: Int, onJump: (Int) -> Unit, onDismiss: (
     val target = text.toIntOrNull()
     val valid = target != null && target in 1..pageCount
 
-    AlertDialog(
+    KodexAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.editor_page_jump)) },
         text = {

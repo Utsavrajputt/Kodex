@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.git
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -826,7 +826,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
                 onDismiss = vm::dismissDelete,
             )
         } else {
-            AlertDialog(
+            KodexAlertDialog(
                 onDismissRequest = vm::dismissDelete,
                 title = { Text(stringResource(R.string.git_branch_delete)) },
                 text = {

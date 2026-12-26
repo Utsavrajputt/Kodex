@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.diagnostics
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -121,7 +121,7 @@ fun GitLogsScreen(
     val maxMs = remember(visible) { (visible.maxOfOrNull { it.totalMs } ?: 1L).coerceAtLeast(1L) }
 
     if (confirmClear) {
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.git_logs_clear_title)) },
             text = { Text(stringResource(R.string.git_logs_clear_message)) },

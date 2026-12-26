@@ -254,7 +254,7 @@
     <string name="settings_section_appearance">外観</string>
     <string name="settings_section_behavior">ワークスペース</string>
     <string name="settings_section_crash_logs">クラッシュログ</string>
-    <string name="settings_section_diagnostics">ツール</string>
+    <string name="settings_section_diagnostics">詳細設定</string>
     <string name="settings_section_editing">エディタ</string>
     <string name="settings_section_git_logs">Git ログ</string>
     <string name="settings_section_github">GitHub</string>

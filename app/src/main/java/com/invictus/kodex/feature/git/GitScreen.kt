@@ -1,5 +1,6 @@
 package com.invictus.kodex.feature.git
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.VerticalDivider
 import com.invictus.kodex.ui.adaptive.isTabletLayout
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -139,7 +139,7 @@ fun GitScreen(
         )
     }
     state.discardConfirm?.let { target ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { viewModel.onEvent(GitEvent.DismissDiscard) },
             title = { Text(stringResource(R.string.git_discard_confirm_title)) },
             text = {
@@ -170,7 +170,7 @@ fun GitScreen(
         )
     }
     state.removeConfirm?.let { target ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { viewModel.onEvent(GitEvent.DismissRemove) },
             title = { Text(stringResource(R.string.git_remove_confirm_title)) },
             text = {
@@ -415,6 +415,7 @@ private fun GitContent(
                         hasChanges = state.status?.isClean == false,
                         onFill = { msg -> onEvent(GitEvent.AiCommitText(msg, replace = false)) },
                         onReplace = { msg -> onEvent(GitEvent.AiCommitText(msg, replace = true)) },
+                        onOpenSettings = { onOpenRoute(g.settingsRoute) },
                         amend = state.amend,
                         app = androidx.compose.ui.platform.LocalContext.current.applicationContext as android.app.Application,
                     )

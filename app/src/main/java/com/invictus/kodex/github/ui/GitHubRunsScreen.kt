@@ -1,5 +1,6 @@
 package com.invictus.kodex.github.ui
 
+import com.invictus.kodex.ui.components.KodexAlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -142,7 +142,7 @@ fun GitHubRunsScreen(
     }
 
     pendingDelete?.let { run ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.gh_delete_title)) },
             text = { Text(stringResource(R.string.gh_delete_body, run.runNumber, run.name, run.branch)) },
@@ -159,7 +159,7 @@ fun GitHubRunsScreen(
         )
     }
     pendingCancel?.let { run ->
-        AlertDialog(
+        KodexAlertDialog(
             onDismissRequest = { pendingCancel = null },
             title = { Text(stringResource(R.string.gh_cancel_title)) },
             text = { Text(stringResource(R.string.gh_cancel_body, run.runNumber, run.name, run.branch)) },
