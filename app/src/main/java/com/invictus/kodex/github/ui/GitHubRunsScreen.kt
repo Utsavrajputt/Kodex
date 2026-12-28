@@ -143,6 +143,9 @@ fun GitHubRunsScreen(
 
     pendingDelete?.let { run ->
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+            danger = true,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.gh_delete_title)) },
             text = { Text(stringResource(R.string.gh_delete_body, run.runNumber, run.name, run.branch)) },
@@ -160,6 +163,9 @@ fun GitHubRunsScreen(
     }
     pendingCancel?.let { run ->
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.CancelCircle,
+            danger = true,
             onDismissRequest = { pendingCancel = null },
             title = { Text(stringResource(R.string.gh_cancel_title)) },
             text = { Text(stringResource(R.string.gh_cancel_body, run.runNumber, run.name, run.branch)) },

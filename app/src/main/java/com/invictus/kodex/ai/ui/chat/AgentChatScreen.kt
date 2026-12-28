@@ -1221,6 +1221,7 @@ private fun ChatHistorySheet(
     renaming?.let { target ->
         var name by remember(target.id) { mutableStateOf(target.title) }
         KodexAlertDialog(
+            glyph = com.invictus.kodex.ui.icons.XIcons.Edit,
             onDismissRequest = { renaming = null },
             title = { Text(stringResource(R.string.ai_chat_rename_chat)) },
             text = {
@@ -1379,6 +1380,7 @@ private fun FilePickerDialog(index: List<String>, selected: Set<String>, onToggl
         index.asSequence().filter { q.isEmpty() || it.lowercase().contains(q) }.take(100).toList()
     }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Image,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ai_chat_attach_files)) },
         text = {

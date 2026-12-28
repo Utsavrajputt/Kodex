@@ -1016,6 +1016,7 @@ private fun NewFolderDialog(state: NewFolder, onEvent: (ProjectsEvent) -> Unit) 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val error = state.error
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.CreateNewFolder,
         onDismissRequest = { onEvent(ProjectsEvent.DismissNewFolder) },
         title = { Text(stringResource(R.string.dialog_new_folder_title)) },
         text = {
@@ -1051,6 +1052,7 @@ internal fun RenameProjectDialog(state: RenameProject, onEvent: (ProjectsEvent) 
     val error = state.error
 
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Edit,
         onDismissRequest = { onEvent(ProjectsEvent.DismissRename) },
         title = { Text(stringResource(R.string.dialog_rename_project_title)) },
         text = {

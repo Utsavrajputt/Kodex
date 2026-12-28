@@ -1796,8 +1796,6 @@
     </plurals>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
-    <string name="settings_always_shortcuts">Always show keyboard shortcuts</string>
-    <string name="settings_always_shortcuts_desc">Otherwise listed only on tablets or with a keyboard connected</string>
     <string name="settings_project_browse">Browse in project switcher</string>
     <string name="settings_project_browse_desc">Show folders to browse under Recent projects</string>
     <string name="ai_commit_open_settings">Open AI settings</string>

@@ -84,6 +84,8 @@ fun HtmlPreviewView(
 
     if (showJsDialog) {
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Visibility,
             onDismissRequest = {
                 showJsDialog = false
                 onRequestJsToggle(false)

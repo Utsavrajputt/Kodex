@@ -871,6 +871,7 @@ private fun AddProviderDialog(onDismiss: () -> Unit, onAdd: (name: String, baseU
     var key by remember { mutableStateOf("") }
     val urlOk = ProviderRegistry.normalizeBaseUrl(url) != null
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Add,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ai_settings_add_custom_provider)) },
         text = {

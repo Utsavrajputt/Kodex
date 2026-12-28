@@ -241,13 +241,6 @@ class EditorViewModel(
         viewModelScope.launch { settingsStore.setShowProjectBrowse(enabled) }
     }
 
-    val alwaysShowShortcuts: StateFlow<Boolean> = settingsStore.alwaysShowShortcuts
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    fun setAlwaysShowShortcuts(enabled: Boolean) {
-        viewModelScope.launch { settingsStore.setAlwaysShowShortcuts(enabled) }
-    }
-
     val searchDefaultStringsOnly: StateFlow<Boolean> = settingsStore.searchDefaultStringsOnly
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

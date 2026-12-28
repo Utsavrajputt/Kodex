@@ -122,6 +122,9 @@ fun GitLogsScreen(
 
     if (confirmClear) {
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+            danger = true,
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.git_logs_clear_title)) },
             text = { Text(stringResource(R.string.git_logs_clear_message)) },

@@ -110,6 +110,7 @@ fun EditorAiPanel(vm: AgentChatViewModel, editor: EditorViewModel, handle: Edito
 
     editInstruction?.let { draft ->
         KodexAlertDialog(
+            glyph = com.invictus.kodex.ui.icons.XIcons.AutoAwesome,
             onDismissRequest = { editInstruction = null },
             title = { Text(stringResource(R.string.ai_editor_edit_selection_with_ai)) },
             text = {

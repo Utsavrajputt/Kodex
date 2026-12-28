@@ -381,6 +381,7 @@ fun GitRemotesScreen(
     ui.deleteTarget?.let { target ->
         GitConfirmDialog(
             title = stringResource(R.string.git_remote_delete),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             text = stringResource(R.string.git_remote_delete_confirm, target),
             confirmLabel = stringResource(R.string.git_remote_delete),
             danger = true,
@@ -734,6 +735,7 @@ fun GitCredentialsScreen(projectPath: String, onBack: () -> Unit) {
     ui.deleteTarget?.let { target ->
         GitConfirmDialog(
             title = stringResource(R.string.git_cred_delete),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             text = stringResource(R.string.git_cred_delete_confirm, target),
             confirmLabel = stringResource(R.string.git_cred_delete),
             danger = true,

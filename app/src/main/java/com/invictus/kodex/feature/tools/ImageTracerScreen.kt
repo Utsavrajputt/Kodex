@@ -94,6 +94,7 @@ fun ImageTracerScreen(
 
     s.heavyXmlChars?.let { chars ->
         KodexAlertDialog(
+            compact = true,
             onDismissRequest = vm::dismissHeavyXml,
             title = { Text(stringResource(R.string.tracer_heavy_title)) },
             text = { Text(stringResource(R.string.tracer_heavy_body, Formatter.formatShortFileSize(context, chars.toLong()))) },

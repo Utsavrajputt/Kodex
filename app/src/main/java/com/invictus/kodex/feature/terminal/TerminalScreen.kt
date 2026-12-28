@@ -343,6 +343,7 @@ fun TerminalScreen(
     renameTarget?.let { tab ->
         var text by remember(tab) { mutableStateOf(tab.customName ?: "") }
         KodexAlertDialog(
+            glyph = com.invictus.kodex.ui.icons.XIcons.Edit,
             onDismissRequest = { renameTarget = null },
             title = { Text(stringResource(R.string.terminal_rename)) },
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },

@@ -1467,6 +1467,8 @@ private fun EditorTab(
 @Composable
 private fun UnsavedChangesDialog(pending: PendingClose, onEvent: (EditorEvent) -> Unit) {
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.Save,
         onDismissRequest = { onEvent(EditorEvent.DismissPendingClose) },
         title = { Text(stringResource(R.string.editor_unsaved_title)) },
         text = {

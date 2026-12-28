@@ -88,7 +88,6 @@ fun SettingsRootScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     fun closeSearch() { searching = false; searchQuery = "" }
-    val showShortcuts = showKeyboardShortcuts(effectiveEditorVm)
     androidx.activity.compose.BackHandler(enabled = searching) { closeSearch() }
 
     // A tapped result stores its title (the target row pulses once its screen shows) and opens that screen.
@@ -153,7 +152,6 @@ fun SettingsRootScreen(
                     onOpen = openSearchResult,
                     modifier = Modifier.padding(innerPadding),
                     aiAvailable = onOpenAi != null,
-                    shortcutsAvailable = showShortcuts,
                 )
             } else Column(
                 modifier = Modifier

@@ -1282,6 +1282,8 @@ private fun HostKeyVerificationDialog(
     onReject: () -> Unit,
 ) {
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
         onDismissRequest = onReject,
         title = {
             Text(
@@ -1322,6 +1324,7 @@ private fun CredentialPromptDialog(
 ) {
     var secret by remember { mutableStateOf("") }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.ssh_cred_prompt_title)) },
         text = {

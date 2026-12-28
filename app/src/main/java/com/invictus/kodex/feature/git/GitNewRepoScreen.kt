@@ -75,6 +75,8 @@ fun GitNewRepoScreen(
 
     state.signingFailure?.let { failure ->
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Key,
             onDismissRequest = {},
             title = { Text(stringResource(R.string.new_repo_signing_failed_title)) },
             text = { Text(stringResource(R.string.new_repo_signing_failed_body, failure.resolve(context))) },

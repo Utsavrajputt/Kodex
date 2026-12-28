@@ -237,6 +237,8 @@ fun SettingsBackupDialog(onDismiss: () -> Unit) {
         val applicableNames = BackupCategory.entries.filter { it in applicable }
             .joinToString(", ") { c -> context.getString(categoryTitleRes(c)) }
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Save,
             onDismissRequest = { pending = null },
             title = { Text(stringResource(R.string.backup_mode_title)) },
             text = {

@@ -100,6 +100,7 @@ private fun JumpToPageDialog(pageCount: Int, onJump: (Int) -> Unit, onDismiss: (
     val valid = target != null && target in 1..pageCount
 
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.ArrowForward,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.editor_page_jump)) },
         text = {

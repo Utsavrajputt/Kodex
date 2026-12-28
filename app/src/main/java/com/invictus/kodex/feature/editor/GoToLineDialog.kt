@@ -44,6 +44,7 @@ fun GoToLineDialog(
     }
 
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.ArrowForward,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.go_to_line_title)) },
         text = {

@@ -197,6 +197,7 @@ private fun EntryRow(e: ArchiveEntry, checked: Boolean, sizeText: String?, onCli
 @Composable
 private fun PreviewDialog(p: ArchiveExplorerViewModel.Preview, onDismiss: () -> Unit) {
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Archive,
         onDismissRequest = onDismiss,
         title = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {

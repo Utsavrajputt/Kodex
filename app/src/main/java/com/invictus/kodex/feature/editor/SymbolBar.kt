@@ -1,6 +1,7 @@
 package com.invictus.kodex.feature.editor
 
 import com.invictus.kodex.ui.components.KodexAlertDialog
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -131,6 +132,7 @@ fun SymbolBarCustomizeDialog(
 ) {
     var text by remember(current) { mutableStateOf(current.joinToString(" ")) }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Tune,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.symbol_bar_dialog_title)) },
         text = {

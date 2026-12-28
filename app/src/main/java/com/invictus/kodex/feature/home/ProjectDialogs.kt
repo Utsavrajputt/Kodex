@@ -44,6 +44,9 @@ internal fun ProjectActionDialogs(
 private fun DeleteProjectDialog(state: DeleteProject, onEvent: (ProjectsEvent) -> Unit) {
     val error = state.error
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+        danger = true,
         onDismissRequest = { onEvent(ProjectsEvent.DismissDelete) },
         title = { Text(stringResource(R.string.dialog_delete_title, state.file.name)) },
         text = {

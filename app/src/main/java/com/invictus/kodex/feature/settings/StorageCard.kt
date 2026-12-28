@@ -47,6 +47,8 @@ fun StorageCard() {
     }
     if (confirm) {
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.settings_clear_cache)) },
             text = { Text(stringResource(R.string.settings_clear_cache_confirm)) },

@@ -55,6 +55,7 @@ private fun NameDialog(dialog: TreeDialog.Create, onEvent: (FileTreeEvent) -> Un
 
     val error = dialog.error
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.CreateNewFolder,
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = {
             Text(
@@ -105,6 +106,9 @@ private fun NameDialog(dialog: TreeDialog.Create, onEvent: (FileTreeEvent) -> Un
 @Composable
 private fun DeleteDialog(dialog: TreeDialog.ConfirmDelete, onEvent: (FileTreeEvent) -> Unit) {
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+        danger = true,
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = { Text(stringResource(R.string.dialog_delete_title, dialog.file.name)) },
         text = {
@@ -143,6 +147,8 @@ private fun OpenWarningDialog(dialog: TreeDialog.OpenWarning, onEvent: (FileTree
             stringResource(R.string.dialog_open_binary_body, name)
     }
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.ErrorCircle,
         onDismissRequest = { onEvent(FileTreeEvent.DismissDialog) },
         title = { Text(title) },
         text = { Text(body) },
@@ -163,6 +169,7 @@ private fun OpenWarningDialog(dialog: TreeDialog.OpenWarning, onEvent: (FileTree
 @Composable
 private fun ExtractZipDialog(dialog: TreeDialog.ExtractZip, onEvent: (FileTreeEvent) -> Unit) {
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Archive,
         onDismissRequest = { if (!dialog.busy) onEvent(FileTreeEvent.SkipExtract) },
         properties = DialogProperties(dismissOnBackPress = !dialog.busy, dismissOnClickOutside = !dialog.busy),
         title = { Text(stringResource(R.string.dialog_extract_title)) },

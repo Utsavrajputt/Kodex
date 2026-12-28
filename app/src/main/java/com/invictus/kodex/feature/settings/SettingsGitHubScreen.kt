@@ -422,6 +422,7 @@ fun SettingsGitHubScreen(
     ui.deleteTarget?.let { target ->
         GitConfirmDialog(
             title = stringResource(R.string.git_cred_delete),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             text = stringResource(R.string.git_cred_delete_confirm, target),
             confirmLabel = stringResource(R.string.git_cred_delete),
             danger = true,

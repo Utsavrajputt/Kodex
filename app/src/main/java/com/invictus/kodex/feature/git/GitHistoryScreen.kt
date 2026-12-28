@@ -745,6 +745,7 @@ fun GitHistoryScreen(projectPath: String, filePath: String? = null, onBack: () -
     if (ui.resetHardPending) {
         GitConfirmDialog(
             title = stringResource(R.string.git_reset_hard_confirm_title),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Restore,
             text = stringResource(
                 R.string.git_reset_hard_confirm_text,
                 ui.resetTarget?.shortId.orEmpty(),

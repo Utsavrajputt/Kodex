@@ -819,6 +819,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
         if (upstream == null) {
             GitConfirmDialog(
                 title = stringResource(R.string.git_branch_delete),
+                glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
                 text = stringResource(R.string.git_branch_delete_confirm, target),
                 confirmLabel = stringResource(R.string.git_branch_delete),
                 danger = true,
@@ -827,6 +828,8 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
             )
         } else {
             KodexAlertDialog(
+                glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+                danger = true,
                 onDismissRequest = vm::dismissDelete,
                 title = { Text(stringResource(R.string.git_branch_delete)) },
                 text = {
@@ -865,6 +868,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
     ui.remoteDeleteTarget?.let { ref ->
         GitConfirmDialog(
             title = stringResource(R.string.git_branch_delete_remote),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             text = stringResource(R.string.git_branch_delete_remote_confirm, ref),
             confirmLabel = stringResource(R.string.git_branch_delete),
             danger = true,
@@ -875,6 +879,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
     if (ui.syncAllConfirm) {
         GitConfirmDialog(
             title = "Sync all with remote",
+            glyph = com.invictus.kodex.ui.icons.XIcons.Sync,
             text = "Fetches the remote, then hard-resets every local branch to its remote copy and creates local" +
                 " branches for remote-only ones, like GitHub. Local commits and uncommitted changes on those" +
                 " branches will be lost. Local branches that don't exist on the remote are kept.",
@@ -888,6 +893,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
         val ref = b.upstream ?: "origin/${b.name}"
         GitConfirmDialog(
             title = "Reset to remote",
+            glyph = com.invictus.kodex.ui.icons.XIcons.Restore,
             text = "'${b.name}' will be fetched and hard-reset to $ref. Local commits and uncommitted changes on it will be lost" +
                 " (↑${b.ahead ?: "?"} ↓${b.behind ?: "?"}).",
             confirmLabel = "Reset",
@@ -899,6 +905,7 @@ fun GitBranchesScreen(projectPath: String, onBack: () -> Unit) {
     if (ui.forcePushConfirm) {
         GitConfirmDialog(
             title = stringResource(R.string.git_force_push),
+            glyph = com.invictus.kodex.ui.icons.XIcons.CloudUpload,
             text = stringResource(R.string.git_force_push_confirm_text),
             confirmLabel = stringResource(R.string.git_force_push),
             danger = true,

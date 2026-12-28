@@ -447,6 +447,7 @@ fun CodeSearchScreen(
 
             if (showExcludedDialog && state.excludedFiles.isNotEmpty()) {
                 KodexAlertDialog(
+                    glyph = com.invictus.kodex.ui.icons.XIcons.Search,
                     onDismissRequest = { showExcludedDialog = false },
                     title = { Text(stringResource(R.string.search_excluded_files_title)) },
                     text = {

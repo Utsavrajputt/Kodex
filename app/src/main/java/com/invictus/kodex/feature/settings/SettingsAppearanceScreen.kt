@@ -155,6 +155,7 @@ private fun LanguageDialog(selected: String, onSelect: (String) -> Unit, onDismi
     val rows = listOf("" to stringResource(R.string.settings_language_system)) +
         com.invictus.kodex.core.locale.AppLanguage.options.map { it.tag to it.nativeName }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Tune,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_language)) },
         text = {

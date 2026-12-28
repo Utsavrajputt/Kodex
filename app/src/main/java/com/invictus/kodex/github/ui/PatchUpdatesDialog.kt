@@ -58,6 +58,7 @@ fun PatchUpdatesDialog(projectPath: String, onDismiss: () -> Unit) {
     val changed = uploads?.any { it.enabled != (it.name in selected) } == true
 
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Download,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.gh_patch_title)) },
         text = {

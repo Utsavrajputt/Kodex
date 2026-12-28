@@ -140,6 +140,9 @@ fun GitScreen(
     }
     state.discardConfirm?.let { target ->
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+            danger = true,
             onDismissRequest = { viewModel.onEvent(GitEvent.DismissDiscard) },
             title = { Text(stringResource(R.string.git_discard_confirm_title)) },
             text = {
@@ -171,6 +174,9 @@ fun GitScreen(
     }
     state.removeConfirm?.let { target ->
         KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+            danger = true,
             onDismissRequest = { viewModel.onEvent(GitEvent.DismissRemove) },
             title = { Text(stringResource(R.string.git_remove_confirm_title)) },
             text = {
@@ -215,6 +221,7 @@ fun GitScreen(
     state.resetHardConfirm?.let { pending ->
         GitConfirmDialog(
             title = stringResource(R.string.git_reset_hard_confirm_title),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Restore,
             text = stringResource(R.string.git_reset_hard_confirm_text, pending.label),
             confirmLabel = stringResource(R.string.git_reset_confirm),
             danger = true,

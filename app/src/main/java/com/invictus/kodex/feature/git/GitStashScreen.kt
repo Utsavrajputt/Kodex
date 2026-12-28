@@ -245,6 +245,7 @@ fun GitStashScreen(projectPath: String, onOpenReflog: (() -> Unit)? = null, onBa
     ui.dropTarget?.let { s ->
         GitConfirmDialog(
             title = stringResource(R.string.git_stash_drop),
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
             text = stringResource(R.string.git_stash_drop_confirm, s.ref),
             confirmLabel = stringResource(R.string.git_stash_drop),
             danger = true,

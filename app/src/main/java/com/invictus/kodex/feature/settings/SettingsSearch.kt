@@ -149,7 +149,6 @@ internal val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     E(R.string.terminal_set_in_app, C_TERMINAL, SettingsDest.Terminal),
     E(R.string.termux_run_clear_history, C_TERMINAL, SettingsDest.Terminal, R.string.terminal_set_run_history_desc),
     // Advanced / diagnostics
-    E(R.string.settings_always_shortcuts, C_EDITING, SettingsDest.Editing, R.string.settings_always_shortcuts_desc),
     E(R.string.settings_clear_cache, C_DIAG, SettingsDest.Diagnostics),
     E(R.string.settings_backup_title, C_DIAG, SettingsDest.Diagnostics, R.string.settings_backup_desc),
     E(R.string.terminal_title, C_DIAG, SettingsDest.Diagnostics, R.string.terminal_settings_row_desc),
@@ -385,14 +384,12 @@ internal fun SettingsSearchPage(
     onOpen: (dest: SettingsDest, title: String) -> Unit,
     modifier: Modifier = Modifier,
     aiAvailable: Boolean = true,
-    shortcutsAvailable: Boolean = true,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val resolved = remember(context, aiAvailable, shortcutsAvailable) {
+    val resolved = remember(context, aiAvailable) {
         settingsSearchIndex
             .filter { aiAvailable || it.dest != SettingsDest.Ai }
-            .filter { shortcutsAvailable || it.dest != SettingsDest.Keybindings }
             .map {
                 ResolvedEntry(
                     entry = it,

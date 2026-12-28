@@ -624,6 +624,7 @@ private fun ExportDialog(state: IconMakerViewModel.UiState, vm: IconMakerViewMod
     val o = state.options
     val isApp = state.mode == MakerMode.App
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Archive,
         onDismissRequest = vm::dismissExport,
         title = { Text(stringResource(if (e.kind == ExportKind.Zip) R.string.im_save_zip else R.string.im_pick_project)) },
         text = {

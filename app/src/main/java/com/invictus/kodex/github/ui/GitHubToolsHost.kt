@@ -108,6 +108,7 @@ fun GitHubToolsHost(
     // An APK started from an artifact row (the APK card shows its own ready state inline).
     state.ready?.takeIf { !it.fromApkCard && !it.silent }?.let { ready ->
         KodexAlertDialog(
+            glyph = com.invictus.kodex.ui.icons.XIcons.GitHub,
             onDismissRequest = tools::dismissReady,
             title = { Text(ready.artifactName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
@@ -125,6 +126,8 @@ fun GitHubToolsHost(
 
     when (state.installDialog) {
         InstallDialog.UnknownSources -> KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.GitHub,
             onDismissRequest = tools::dismissInstallDialog,
             title = { Text(stringResource(R.string.gh_unknown_title)) },
             text = { Text(stringResource(R.string.gh_unknown_body)) },
@@ -136,6 +139,8 @@ fun GitHubToolsHost(
             dismissButton = { TextButton(onClick = tools::dismissInstallDialog) { Text(stringResource(R.string.action_cancel)) } },
         )
         InstallDialog.SelfInstall -> KodexAlertDialog(
+            compact = true,
+            glyph = com.invictus.kodex.ui.icons.XIcons.GitHub,
             onDismissRequest = tools::dismissInstallDialog,
             title = { Text(stringResource(R.string.gh_self_title)) },
             text = { Text(stringResource(R.string.gh_self_body)) },
@@ -355,6 +360,8 @@ private fun CleanupSheet(c: CleanupState, workflows: List<GhWorkflow>, tools: Gi
         val bytes = items.sumOf { it.sizeBytes }
         val kind = c.filters.kind
         KodexAlertDialog(
+            glyph = com.invictus.kodex.ui.icons.XIcons.Delete,
+            danger = true,
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.gh_cleanup_confirm_title)) },
             text = {

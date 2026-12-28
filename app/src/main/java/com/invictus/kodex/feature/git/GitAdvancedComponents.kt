@@ -38,8 +38,12 @@ fun GitConfirmDialog(
     danger: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    glyph: androidx.compose.ui.graphics.vector.ImageVector = com.invictus.kodex.ui.icons.XIcons.Info,
 ) {
     KodexAlertDialog(
+        compact = true,
+        danger = danger,
+        glyph = glyph,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
@@ -61,6 +65,8 @@ fun GitConfirmDialog(
 @Composable
 fun GitFetchFirstDialog(remote: String, onFetch: () -> Unit, onDismiss: () -> Unit) {
     KodexAlertDialog(
+        compact = true,
+        glyph = com.invictus.kodex.ui.icons.XIcons.Sync,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.git_force_needs_fetch_title)) },
         text = { Text(stringResource(R.string.git_force_needs_fetch_body, remote)) },
@@ -147,6 +153,7 @@ fun GitRemoteEditorDialog(
         if (isAdd && forkUrl != null && !touched) { name = UPSTREAM; url = forkUrl }
     }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Link,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -226,6 +233,7 @@ fun GitHostTokenDialog(
     var token by remember { mutableStateOf("") }
 
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

@@ -1,6 +1,7 @@
 package com.invictus.kodex.feature.git
 
 import com.invictus.kodex.ui.components.KodexAlertDialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -46,7 +47,10 @@ fun IdentityDialog(
     var email by remember(state) { mutableStateOf(state.email) }
     var isLocal by remember(state) { mutableStateOf(state.isLocal) }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Person,
         onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxWidth(0.92f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.git_identity)) },
         text = {
             Column(
@@ -114,6 +118,7 @@ fun TokenDialog(
     var username by remember(state) { mutableStateOf(state.username) }
     var token by remember(state) { mutableStateOf("") }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.git_token_title)) },
         text = {
@@ -165,6 +170,7 @@ fun PrivateRepoDialog(
     var username by remember(host) { mutableStateOf("") }
     var token by remember(host) { mutableStateOf("") }
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.clone_private_repo_title)) },
         text = {
@@ -215,6 +221,8 @@ fun PrivateRepoDialog(
 fun GitErrorDialog(details: GitErrorDetails, onDismiss: () -> Unit, onSkip: (() -> Unit)? = null) {
     val clipboard = LocalClipboardManager.current
     KodexAlertDialog(
+        glyph = com.invictus.kodex.ui.icons.XIcons.Key,
+        danger = true,
         onDismissRequest = onDismiss,
         title = { Text(details.title) },
         text = {
